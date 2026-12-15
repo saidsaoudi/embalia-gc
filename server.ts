@@ -6,7 +6,6 @@ import express, {
 } from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createServer as createViteServer } from 'vite';
 import {
   SESSION_COOKIE_NAME,
   buildClearSessionCookieHeader,
@@ -685,6 +684,7 @@ async function configureApp() {
   );
 
   if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
