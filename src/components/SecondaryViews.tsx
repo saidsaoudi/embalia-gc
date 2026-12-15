@@ -60,12 +60,14 @@ export function DashboardOverview({
             {lang === 'ar' ? 'متابعة التحصيلات' : 'Suivi des encaissements'}
           </h2>
           <p className="mt-1 text-xs text-[#7A6E61]">
-            Avances reçues par rapport au chiffre d&apos;affaires total
+            {lang === 'ar'
+              ? 'التسبيقات المستلمة مقارنة بإجمالي رقم المعاملات'
+              : "Avances reçues par rapport au chiffre d'affaires total"}
           </p>
 
           <div className="mt-5 space-y-3">
             <div className="flex items-baseline justify-between">
-              <span className="text-sm text-[#5C5145]">Encaissé</span>
+              <span className="text-sm text-[#5C5145]">{lang === 'ar' ? 'المحصّل' : 'Encaissé'}</span>
               <span className="text-lg font-bold text-[#247A4B] tabular-nums">
                 {formatCurrencyDH(stats.totalAdvance)}
               </span>
@@ -77,7 +79,7 @@ export function DashboardOverview({
               />
             </div>
             <div className="flex items-baseline justify-between text-sm">
-              <span className="text-[#5C5145]">Reste à encaisser</span>
+              <span className="text-[#5C5145]">{lang === 'ar' ? 'المتبقي للتحصيل' : 'Reste à encaisser'}</span>
               <span className="font-bold text-[#9E7234] tabular-nums">
                 {formatCurrencyDH(stats.totalRemaining)}
               </span>
@@ -89,10 +91,10 @@ export function DashboardOverview({
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-base font-bold text-[#231E19]">
-                Performance par type d&apos;emballage
+                {lang === 'ar' ? 'الأداء حسب نوع التغليف' : "Performance par type d'emballage"}
               </h2>
               <p className="mt-1 text-xs text-[#7A6E61]">
-                Volume et chiffre d&apos;affaires cumulé
+                {lang === 'ar' ? 'الحجم ورقم المعاملات الإجمالي' : "Volume et chiffre d'affaires cumulé"}
               </p>
             </div>
             <Package className="h-5 w-5 text-[#9E7234]" />
@@ -131,7 +133,7 @@ export function DashboardOverview({
             onClick={onGoToOrders}
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#9E7234] hover:text-[#7D5824]"
           >
-            <span>Gérer toutes les commandes</span>
+            <span>{lang === 'ar' ? 'إدارة جميع الطلبات' : 'Gérer toutes les commandes'}</span>
             <ArrowRight className="h-4 w-4" />
           </button>
         </div>
@@ -160,7 +162,7 @@ export function DashboardOverview({
                   onClick={() => onViewOrder(order)}
                   className="rounded-lg border border-[#E6DDD0] bg-[#FAF8F5] px-3 py-1.5 text-xs font-semibold text-[#4E453B] hover:bg-[#EFE7DA]"
                 >
-                  Détails
+                  {lang === 'ar' ? 'التفاصيل' : 'Détails'}
                 </button>
               </div>
             </div>

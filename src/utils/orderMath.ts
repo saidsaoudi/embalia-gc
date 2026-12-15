@@ -123,7 +123,7 @@ export function formatCurrencyDH(amount: number): string {
   })
     .format(rounded)
     .replace(/\u202f|\u00a0/g, ' ');
-  return `${formatted} DH`;
+  return `\u2066${formatted} DH\u2069`;
 }
 
 export function formatInteger(value: number): string {
