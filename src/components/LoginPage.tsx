@@ -37,6 +37,12 @@ export function LoginPage({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
       });
+      if (!res.headers.get('content-type')?.includes('application/json')) {
+        setErrorMessage(
+          `L'API Embalia a répondu avec une erreur (HTTP ${res.status}). Vérifiez le déploiement Vercel et la variable DATABASE_URL.`,
+        );
+        return;
+      }
       const data = (await res.json()) as {
         token?: string;
         user?: BackofficeUser;
@@ -83,6 +89,12 @@ export function LoginPage({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ fullName, email, password }),
       });
+      if (!res.headers.get('content-type')?.includes('application/json')) {
+        setErrorMessage(
+          `L'API Embalia a répondu avec une erreur (HTTP ${res.status}). Vérifiez le déploiement Vercel et la variable DATABASE_URL.`,
+        );
+        return;
+      }
       const data = (await res.json()) as {
         token?: string;
         user?: BackofficeUser;

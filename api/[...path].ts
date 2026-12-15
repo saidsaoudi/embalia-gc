@@ -1,7 +1,6 @@
 import type { Request, Response } from 'express';
-import { app, appReady } from '../server.ts';
+import { forwardApiRequest } from '../src/server/vercelHandler.ts';
 
 export default async function handler(req: Request, res: Response) {
-  await appReady;
-  app(req, res);
+  await forwardApiRequest(req, res);
 }
