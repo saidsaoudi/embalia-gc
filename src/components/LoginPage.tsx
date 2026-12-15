@@ -2,6 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { ExternalLink, Eye, EyeOff, Globe, Lock, Mail, ShieldCheck, User } from 'lucide-react';
 import type { BackofficeUser } from '../types/order';
 import { BotanicalMottoCard, EmbaliaBrandMark } from './EmbaliaLogo';
+import { LanguageSwitcher } from './LanguageSwitcher';
+import { useI18n } from '../i18n/I18nContext';
 
 interface LoginPageProps {
   needsInitialSetup: boolean;
@@ -12,6 +14,7 @@ export function LoginPage({
   needsInitialSetup,
   onAuthenticated,
 }: LoginPageProps) {
+  const { t } = useI18n();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -118,7 +121,7 @@ export function LoginPage({
     <div className="flex min-h-screen items-center justify-center bg-[#FAF8F5] p-4 sm:p-6">
       <div className="grid w-full max-w-4xl overflow-hidden rounded-3xl border border-[#EAE2D6] bg-white shadow-sm md:grid-cols-[320px_1fr]">
         {/* Panneau gauche Embalia */}
-        <div className="flex flex-col justify-between border-b border-[#E7DEC9] bg-[#F3EDE4] p-8 md:border-b-0 md:border-r">
+        <div className="flex flex-col justify-between border-b border-[#E7DEC9] bg-[#F3EDE4] p-8 md:border-b-0 md:border-e">
           <div className="pt-2">
             <EmbaliaBrandMark />
             <p className="mt-6 text-center text-sm leading-relaxed text-[#5C5145]">
@@ -146,6 +149,9 @@ export function LoginPage({
 
         {/* Panneau droit Authentification */}
         <div className="flex flex-col justify-center p-6 sm:p-10">
+          <div className="mb-4 flex justify-end">
+            <LanguageSwitcher />
+          </div>
           {needsInitialSetup ? (
             <>
               <div className="mb-6">
@@ -154,11 +160,10 @@ export function LoginPage({
                   <span>Première configuration</span>
                 </div>
                 <h1 className="text-2xl font-bold tracking-tight text-[#231E19]">
-                  Créer le compte Administrateur
+                  {t('auth.setupTitle')}
                 </h1>
                 <p className="mt-1 text-sm text-[#6E6256]">
-                  Définissez vos identifiants d&apos;accès pour sécuriser votre
-                  backoffice Embalia.
+                  {t('auth.setupSubtitle')}
                 </p>
               </div>
 

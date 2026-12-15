@@ -1,6 +1,7 @@
 import { CheckCircle2, Clock, Coins, Settings, ShoppingBag } from 'lucide-react';
 import type { DashboardStats, OrderStatus } from '../types/order';
 import { formatCurrencyDH, formatInteger } from '../utils/orderMath';
+import { useI18n } from '../i18n/I18nContext';
 
 interface KpiStripProps {
   stats: DashboardStats;
@@ -15,6 +16,7 @@ export function KpiStrip({
   onFilterByStatus,
   onOpenReports,
 }: KpiStripProps) {
+  const { t } = useI18n();
   const cards: Array<{
     id: string;
     label: string;
@@ -28,7 +30,7 @@ export function KpiStrip({
   }> = [
     {
       id: 'total',
-      label: 'Total commandes',
+      label: t('kpi.totalOrders'),
       value: formatInteger(stats.totalOrders),
       icon: ShoppingBag,
       cardBg: 'bg-white',
@@ -39,7 +41,7 @@ export function KpiStrip({
     },
     {
       id: 'pending',
-      label: 'En attente',
+      label: t('status.En attente'),
       value: formatInteger(stats.pendingCount),
       icon: Clock,
       cardBg: 'bg-[#EEF6EF]',
@@ -53,7 +55,7 @@ export function KpiStrip({
     },
     {
       id: 'production',
-      label: 'En production',
+      label: t('kpi.inProgress'),
       value: formatInteger(stats.productionCount),
       icon: Settings,
       cardBg: 'bg-[#EDF3FB]',

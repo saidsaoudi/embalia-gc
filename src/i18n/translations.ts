@@ -1,0 +1,218 @@
+export type Language = 'fr' | 'ar';
+
+export const translations = {
+  fr: {
+    // Common
+    'common.appName': 'Embalia',
+    'common.appSubtitle': 'Gestion des Commandes',
+    'common.loading': 'Chargement...',
+    'common.save': 'Enregistrer',
+    'common.cancel': 'Annuler',
+    'common.delete': 'Supprimer',
+    'common.edit': 'Modifier',
+    'common.close': 'Fermer',
+    'common.search': 'Rechercher',
+    'common.actions': 'Actions',
+    'common.all': 'Tous',
+    'common.currency': 'MAD',
+    'common.language': 'Langue',
+    'common.french': 'Français',
+    'common.arabic': 'العربية',
+
+    // Navigation / Sidebar
+    'nav.orders': 'Commandes',
+    'nav.clients': 'Clients',
+    'nav.stats': 'Statistiques',
+    'nav.users': 'Utilisateurs',
+    'nav.settings': 'Paramètres',
+    'nav.logout': 'Déconnexion',
+    'nav.openMenu': 'Ouvrir le menu',
+    'nav.closeMenu': 'Fermer le menu',
+
+    // Auth / Login
+    'auth.loginTitle': 'Connexion Backoffice',
+    'auth.loginSubtitle': 'Accédez à votre espace de gestion Embalia',
+    'auth.setupTitle': 'Configuration Initiale',
+    'auth.setupSubtitle': 'Créez le compte administrateur principal',
+    'auth.fullName': 'Nom complet',
+    'auth.email': 'Adresse email',
+    'auth.password': 'Mot de passe',
+    'auth.confirmPassword': 'Confirmer le mot de passe',
+    'auth.loginButton': 'Se connecter',
+    'auth.setupButton': 'Créer le compte administrateur',
+    'auth.loggingIn': 'Connexion en cours...',
+    'auth.settingUp': 'Création en cours...',
+    'auth.passwordMismatch': 'Les mots de passe ne correspondent pas.',
+    'auth.loginError': 'Identifiants invalides.',
+
+    // KPI Strip
+    'kpi.totalOrders': 'Total commandes',
+    'kpi.inProgress': 'En cours',
+    'kpi.delivered': 'Livrées',
+    'kpi.revenue': 'Chiffre d’affaires',
+    'kpi.pendingAmount': 'Reste à encaisser',
+
+    // Order Form
+    'orderForm.newTitle': 'Nouvelle commande',
+    'orderForm.editTitle': 'Modifier la commande',
+    'orderForm.clientName': 'Nom du client',
+    'orderForm.clientPhone': 'Téléphone',
+    'orderForm.product': 'Produit / Emballage',
+    'orderForm.quantity': 'Quantité',
+    'orderForm.unitPrice': 'Prix unitaire (MAD)',
+    'orderForm.totalAmount': 'Montant total',
+    'orderForm.paidAmount': 'Avance / Payé (MAD)',
+    'orderForm.remainingAmount': 'Reste à payer',
+    'orderForm.status': 'Statut',
+    'orderForm.deliveryDate': 'Date de livraison',
+    'orderForm.notes': 'Notes / Détails',
+    'orderForm.submitCreate': 'Créer la commande',
+    'orderForm.submitUpdate': 'Mettre à jour',
+    'orderForm.addItem': 'Ajouter un article',
+    'orderForm.removeItem': 'Retirer',
+
+    // Orders Table
+    'orders.title': 'Liste des commandes',
+    'orders.searchPlaceholder': 'Rechercher par client, téléphone, produit...',
+    'orders.filterStatus': 'Filtrer par statut',
+    'orders.empty': 'Aucune commande trouvée.',
+    'orders.col.client': 'Client',
+    'orders.col.products': 'Produits',
+    'orders.col.total': 'Total',
+    'orders.col.paid': 'Payé',
+    'orders.col.remaining': 'Reste',
+    'orders.col.status': 'Statut',
+    'orders.col.date': 'Livraison',
+    'orders.col.actions': 'Actions',
+    'orders.viewDetails': 'Voir les détails',
+    'orders.deleteConfirm': 'Voulez-vous vraiment supprimer cette commande ?',
+
+    // Statuses
+    'status.En attente': 'En attente',
+    'status.En cours': 'En cours',
+    'status.Prête': 'Prête',
+    'status.Livrée': 'Livrée',
+    'status.Annulée': 'Annulée',
+
+    // Users View
+    'users.title': 'Gestion des utilisateurs',
+    'users.addUser': 'Nouvel utilisateur',
+    'users.role.admin': 'Administrateur',
+    'users.role.staff': 'Employé',
+    'users.active': 'Actif',
+    'users.inactive': 'Inactif',
+
+    // Settings / Secondary Views
+    'clients.title': 'Répertoire Clients',
+    'stats.title': 'Statistiques & Performance',
+    'settings.title': 'Paramètres de l’application',
+  },
+  ar: {
+    // Common
+    'common.appName': 'إمباليا',
+    'common.appSubtitle': 'إدارة الطلبات',
+    'common.loading': 'جاري التحميل...',
+    'common.save': 'حفظ',
+    'common.cancel': 'إلغاء',
+    'common.delete': 'حذف',
+    'common.edit': 'تعديل',
+    'common.close': 'إغلاق',
+    'common.search': 'بحث',
+    'common.actions': 'إجراءات',
+    'common.all': 'الكل',
+    'common.currency': 'درهم',
+    'common.language': 'اللغة',
+    'common.french': 'Français',
+    'common.arabic': 'العربية',
+
+    // Navigation / Sidebar
+    'nav.orders': 'الطلبات',
+    'nav.clients': 'العملاء',
+    'nav.stats': 'الإحصائيات',
+    'nav.users': 'المستخدمون',
+    'nav.settings': 'الإعدادات',
+    'nav.logout': 'تسجيل الخروج',
+    'nav.openMenu': 'فتح القائمة',
+    'nav.closeMenu': 'إغلاق القائمة',
+
+    // Auth / Login
+    'auth.loginTitle': 'تسجيل الدخول للإدارة',
+    'auth.loginSubtitle': 'ادخل إلى مساحة إدارة إمباليا',
+    'auth.setupTitle': 'الإعداد الأولي',
+    'auth.setupSubtitle': 'أنشئ حساب المدير الرئيسي',
+    'auth.fullName': 'الاسم الكامل',
+    'auth.email': 'البريد الإلكتروني',
+    'auth.password': 'كلمة المرور',
+    'auth.confirmPassword': 'تأكيد كلمة المرور',
+    'auth.loginButton': 'تسجيل الدخول',
+    'auth.setupButton': 'إنشاء حساب المدير',
+    'auth.loggingIn': 'جاري تسجيل الدخول...',
+    'auth.settingUp': 'جاري الإنشاء...',
+    'auth.passwordMismatch': 'كلمتا المرور غير متطابقتين.',
+    'auth.loginError': 'بيانات الدخول غير صحيحة.',
+
+    // KPI Strip
+    'kpi.totalOrders': 'إجمالي الطلبات',
+    'kpi.inProgress': 'قيد التنفيذ',
+    'kpi.delivered': 'تم التسليم',
+    'kpi.revenue': 'رقم المعاملات',
+    'kpi.pendingAmount': 'المبلغ المتبقي',
+
+    // Order Form
+    'orderForm.newTitle': 'طلب جديد',
+    'orderForm.editTitle': 'تعديل الطلب',
+    'orderForm.clientName': 'اسم العميل',
+    'orderForm.clientPhone': 'رقم الهاتف',
+    'orderForm.product': 'المنتج / التغليف',
+    'orderForm.quantity': 'الكمية',
+    'orderForm.unitPrice': 'سعر الوحدة (درهم)',
+    'orderForm.totalAmount': 'المبلغ الإجمالي',
+    'orderForm.paidAmount': 'التسبيق / المدفوع (درهم)',
+    'orderForm.remainingAmount': 'المبلغ المتبقي',
+    'orderForm.status': 'الحالة',
+    'orderForm.deliveryDate': 'تاريخ التسليم',
+    'orderForm.notes': 'ملاحظات / تفاصيل',
+    'orderForm.submitCreate': 'إنشاء الطلب',
+    'orderForm.submitUpdate': 'تحديث الطلب',
+    'orderForm.addItem': 'إضافة منتج',
+    'orderForm.removeItem': 'إزالة',
+
+    // Orders Table
+    'orders.title': 'قائمة الطلبات',
+    'orders.searchPlaceholder': 'ابحث بالعميل، الهاتف، المنتج...',
+    'orders.filterStatus': 'تصفية حسب الحالة',
+    'orders.empty': 'لم يتم العثور على أي طلبات.',
+    'orders.col.client': 'العميل',
+    'orders.col.products': 'المنتجات',
+    'orders.col.total': 'الإجمالي',
+    'orders.col.paid': 'المدفوع',
+    'orders.col.remaining': 'المتبقي',
+    'orders.col.status': 'الحالة',
+    'orders.col.date': 'التسليم',
+    'orders.col.actions': 'إجراءات',
+    'orders.viewDetails': 'عرض التفاصيل',
+    'orders.deleteConfirm': 'هل أنت متأكد من حذف هذا الطلب؟',
+
+    // Statuses
+    'status.En attente': 'قيد الانتظار',
+    'status.En cours': 'قيد التنفيذ',
+    'status.Prête': 'جاهز',
+    'status.Livrée': 'تم التسليم',
+    'status.Annulée': 'ملغى',
+
+    // Users View
+    'users.title': 'إدارة المستخدمين',
+    'users.addUser': 'مستخدم جديد',
+    'users.role.admin': 'مدير',
+    'users.role.staff': 'موظف',
+    'users.active': 'نشط',
+    'users.inactive': 'غير نشط',
+
+    // Settings / Secondary Views
+    'clients.title': 'دليل العملاء',
+    'stats.title': 'الإحصائيات والأداء',
+    'settings.title': 'إعدادات التطبيق',
+  },
+} as const;
+
+export type TranslationKey = keyof typeof translations.fr;
