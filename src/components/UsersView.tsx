@@ -416,6 +416,7 @@ function UserFormModal({
   onSubmitCreate?: (input: UserCreateInput) => Promise<void>;
   onSubmitUpdate?: (id: number, input: UserUpdateInput) => Promise<void>;
 }) {
+  const { t, lang } = useI18n();
   const [fullName, setFullName] = useState(user?.fullName ?? '');
   const [email, setEmail] = useState(user?.email ?? '');
   const [password, setPassword] = useState('');
@@ -486,7 +487,9 @@ function UserFormModal({
         <div className="flex items-center justify-between border-b border-[#F0E9DE] pb-3.5">
           <h3 id="user-modal-title" className="text-lg font-bold text-[#231E19]">
             {mode === 'create'
-              ? 'Ajouter un utilisateur'
+              ? lang === 'ar'
+                ? 'إضافة مستخدم'
+                : 'Ajouter un utilisateur'
               : `Modifier ${user?.fullName ?? ''}`}
           </h3>
           <button
@@ -527,7 +530,7 @@ function UserFormModal({
               htmlFor="user-email"
               className="mb-1 block text-xs font-semibold text-[#3C332B]"
             >
-              Email / Identifiant
+              {lang === 'ar' ? 'البريد الإلكتروني / المعرف' : 'Email / Identifiant'}
             </label>
             <input
               id="user-email"
@@ -618,7 +621,7 @@ function UserFormModal({
                   onChange={(e) => setIsActive(e.target.checked)}
                   className="h-4 w-4 accent-[#A57A3B]"
                 />
-                <span>Compte actif</span>
+                <span>{lang === 'ar' ? 'حساب نشط' : 'Compte actif'}</span>
               </label>
             </div>
           </div>
@@ -638,7 +641,7 @@ function UserFormModal({
               onClick={onClose}
               className="rounded-xl border border-[#E1D7C7] bg-white px-4 py-2 text-sm font-semibold text-[#4E453B]"
             >
-              Annuler
+              {t('common.cancel')}
             </button>
             <button
               type="submit"
@@ -646,7 +649,7 @@ function UserFormModal({
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#A57A3B] px-5 py-2 text-sm font-semibold text-white hover:bg-[#8E672F] disabled:opacity-65 cursor-pointer"
             >
               <Check className="h-4 w-4" />
-              <span>{isSaving ? 'Enregistrement...' : 'Enregistrer'}</span>
+              <span>{isSaving ? t('common.loading') : t('common.save')}</span>
             </button>
           </div>
         </form>
@@ -665,6 +668,7 @@ function DeleteUserModal({
   onConfirm: (id: number) => Promise<void>;
 }) {
   const [deleting, setDeleting] = useState(false);
+  const { t } = useI18n();
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const handleConfirm = async () => {
@@ -723,7 +727,7 @@ function DeleteUserModal({
             disabled={deleting}
             className="rounded-xl border border-[#E1D7C7] bg-white px-4 py-2 text-sm font-semibold text-[#4E453B]"
           >
-            Annuler
+            {t('common.cancel')}
           </button>
           <button
             type="button"

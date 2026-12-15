@@ -58,7 +58,7 @@ export function OrdersTableCard({
   onDeleteOrder,
   onQuickStatusChange,
 }: OrdersTableCardProps) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const totalFiltered = orders.length;
   const totalPages = Math.max(1, Math.ceil(totalFiltered / pageSize));
   const safePage = Math.min(currentPage, totalPages);
@@ -128,7 +128,7 @@ export function OrdersTableCard({
             }
             className="w-full rounded-xl border border-[#E6DDD0] bg-[#FAF8F5] py-2.5 pl-9 pr-3 text-sm font-medium text-[#231E19] focus:border-[#A57A3B] focus:bg-white focus:outline-none"
           >
-            <option value="Tous">Tous</option>
+            <option value="Tous">{t('common.all')}</option>
             {ORDER_STATUSES.map((st) => (
               <option key={st} value={st}>
                 {st}
@@ -414,8 +414,9 @@ export function OrdersTableCard({
           {/* Pied de pagination */}
           <div className="mt-5 flex flex-col items-center justify-between gap-3 border-t border-[#F0E9DE] pt-4 text-[13px] text-[#6E6256] sm:flex-row">
             <p className="tabular-nums">
-              Affichage de {showingFrom} à {showingTo} sur {totalFiltered}{' '}
-              {totalFiltered > 1 ? 'commandes' : 'commande'}
+              {lang === 'ar'
+                ? `عرض ${showingFrom} إلى ${showingTo} من أصل ${totalFiltered} طلب`
+                : `Affichage de ${showingFrom} à ${showingTo} sur ${totalFiltered} ${totalFiltered > 1 ? 'commandes' : 'commande'}`}
               {totalFiltered !== totalCount ? ` (${totalCount} au total)` : ''}
             </p>
 
