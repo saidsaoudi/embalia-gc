@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Calendar, ChevronDown, ExternalLink, Globe, Menu } from 'lucide-react';
 import { KpiStrip } from './components/KpiStrip';
+import { LanguageSwitcher } from './components/LanguageSwitcher';
+import { useI18n } from './i18n/I18nContext';
 import { LoginPage } from './components/LoginPage';
 import { OrderFormCard } from './components/OrderFormCard';
 import {
@@ -41,35 +43,74 @@ const DEFAULT_SETTINGS: BusinessSettings = {
   },
 };
 
-const SECTION_META: Record<NavSection, { title: string; subtitle: string }> = {
+const SECTION_META: Record<
+  NavSection,
+  { fr: { title: string; subtitle: string }; ar: { title: string; subtitle: string } }
+> = {
   dashboard: {
-    title: 'Tableau de bord',
-    subtitle: 'Vue globale de votre activité et de vos encaissements',
+    fr: {
+      title: 'Tableau de bord',
+      subtitle: 'Vue globale de votre activité et de vos encaissements',
+    },
+    ar: {
+      title: 'لوحة القيادة',
+      subtitle: 'نظرة شاملة على نشاطك ومستحقاتك',
+    },
   },
   commandes: {
-    title: 'Gestion des Commandes',
-    subtitle: 'Suivez vos commandes en toute simplicité',
+    fr: {
+      title: 'Gestion des Commandes',
+      subtitle: 'Suivez vos commandes en toute simplicité',
+    },
+    ar: {
+      title: 'إدارة الطلبات',
+      subtitle: 'تتبع طلباتك بكل سهولة',
+    },
   },
   clients: {
-    title: 'Répertoire Clients',
-    subtitle: 'Consultez l’historique et le solde de chaque client',
+    fr: {
+      title: 'Répertoire Clients',
+      subtitle: 'Consultez l’historique et le solde de chaque client',
+    },
+    ar: {
+      title: 'دليل العملاء',
+      subtitle: 'اطلع على سجل ورصيد كل عميل',
+    },
   },
   utilisateurs: {
-    title: 'Utilisateurs Backoffice',
-    subtitle: 'Gérez les comptes d’accès, rôles et autorisations',
+    fr: {
+      title: 'Utilisateurs Backoffice',
+      subtitle: 'Gérez les comptes d’accès, rôles et autorisations',
+    },
+    ar: {
+      title: 'مستخدمو الإدارة',
+      subtitle: 'إدارة حسابات الدخول والأدوار والصلاحيات',
+    },
   },
   rapports: {
-    title: 'Rapports & Ventes',
-    subtitle: 'Analysez vos revenus en Dirhams et exportez vos données',
+    fr: {
+      title: 'Rapports & Ventes',
+      subtitle: 'Analysez vos revenus en Dirhams et exportez vos données',
+    },
+    ar: {
+      title: 'التقارير والمبيعات',
+      subtitle: 'حلل مداخيلك بالدرهم وصدّر بياناتك',
+    },
   },
   parametres: {
-    title: 'Paramètres',
-    subtitle: 'Configurez votre atelier Embalia et vos tarifs unitaires',
+    fr: {
+      title: 'Paramètres',
+      subtitle: 'Configurez votre atelier Embalia et vos tarifs unitaires',
+    },
+    ar: {
+      title: 'الإعدادات',
+      subtitle: 'اضبط ورشة إمباليا وأسعار الوحدة',
+    },
   },
 };
 
-function formatTodayFr(): string {
-  const formatted = new Intl.DateTimeFormat('fr-FR', {
+function formatToday(lang: 'fr' | 'ar'): string {
+  const formatted = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-MA' : 'fr-FR', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -421,7 +462,8 @@ export default function App() {
     );
   }
 
-  const meta = SECTION_META[activeSection];
+  const { lang } = useI18n();
+  const meta = SECTION_META[activeSection][lang];
 
   return (
     <div className="flex min-h-screen bg-[#FAF8F5] text-[#231E19]">
@@ -459,9 +501,10 @@ export default function App() {
             </div>
 
             <div className="flex shrink-0 items-center gap-2.5 sm:gap-3">
+              <LanguageSwitcher compact />
               <div className="hidden items-center gap-2 text-sm font-medium text-[#4E453B] md:flex">
                 <Calendar className="h-4 w-4 text-[#8F652A]" aria-hidden="true" />
-                <span>Aujourd&apos;hui : {formatTodayFr()}</span>
+                <span>{lang === 'ar' ? 'اليوم :' : 'Aujourd’hui :'} {formatToday(lang)}</span>
               </div>
 
               <a

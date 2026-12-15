@@ -69,7 +69,7 @@ export function KpiStrip({
     },
     {
       id: 'completed',
-      label: 'Terminées',
+      label: t('kpi.delivered'),
       value: formatInteger(stats.completedCount),
       icon: CheckCircle2,
       cardBg: 'bg-[#EAF5EE]',
@@ -83,7 +83,7 @@ export function KpiStrip({
     },
     {
       id: 'sales',
-      label: 'Total ventes',
+      label: t('kpi.revenue'),
       value: formatCurrencyDH(stats.totalSales),
       icon: Coins,
       cardBg: 'bg-[#F3E9D8]',
@@ -110,7 +110,7 @@ export function KpiStrip({
             key={card.id}
             type="button"
             onClick={card.onClick}
-            className={`group flex items-center gap-3 rounded-2xl border px-3.5 py-3 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A57A3B] ${
+            className={`group flex items-center gap-3 rounded-2xl border px-3.5 py-3 text-start transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#A57A3B] ${
               card.cardBg
             } ${spanMobile} ${
               isSelected
