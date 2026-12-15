@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { useI18n } from '../i18n/I18nContext';
 import {
   AlertTriangle,
   Check,
@@ -46,6 +47,7 @@ export function OrderDetailsModal({
   onDelete: (order: Order) => void;
   onStatusChange: (id: number, status: OrderStatus) => Promise<void>;
 }) {
+  const { t, lang } = useI18n();
   const whatsAppUrl = buildWhatsAppUrl(order.phone, order.client, order.orderNumber);
   const orderItems = getOrderItems(order);
 
@@ -85,13 +87,13 @@ export function OrderDetailsModal({
         <div className="mt-5 space-y-4">
           <div className="grid grid-cols-2 gap-3 rounded-xl bg-[#FAF8F5] p-4 text-sm">
             <div>
-              <span className="block text-xs text-[#7A6E61]">Téléphone / WhatsApp</span>
+              <span className="block text-xs text-[#7A6E61]">{lang === 'ar' ? 'الهاتف / واتساب' : 'Téléphone / WhatsApp'}</span>
               <span className="mt-0.5 block font-semibold text-[#231E19] tabular-nums">
                 {order.phone}
               </span>
             </div>
             <div>
-              <span className="block text-xs text-[#7A6E61]">Produit</span>
+              <span className="block text-xs text-[#7A6E61]">{lang === 'ar' ? 'المنتج' : 'Produit'}</span>
               <span className="mt-0.5 block font-semibold text-[#231E19]">
                 {order.product}
               </span>
@@ -106,9 +108,9 @@ export function OrderDetailsModal({
               <thead>
                 <tr className="border-b border-[#E6DDD0] text-[#7A6E61]">
                   <th className="py-1.5 pr-2 font-semibold">L&apos;3bar</th>
-                  <th className="py-1.5 px-2 text-right font-semibold">Qté</th>
-                  <th className="py-1.5 px-2 text-right font-semibold">Prix unit.</th>
-                  <th className="py-1.5 pl-2 text-right font-semibold">Sous-total</th>
+                  <th className="py-1.5 px-2 text-right font-semibold">{lang === 'ar' ? 'الكمية' : 'Qté'}</th>
+                  <th className="py-1.5 px-2 text-right font-semibold">{lang === 'ar' ? 'سعر الوحدة' : 'Prix unit.'}</th>
+                  <th className="py-1.5 pl-2 text-right font-semibold">{lang === 'ar' ? 'المجموع الفرعي' : 'Sous-total'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#EFE7DA] text-[#231E19]">
@@ -135,7 +137,7 @@ export function OrderDetailsModal({
           <div className="rounded-xl border border-[#EDE1CE] bg-[#FAF4EA] p-4 space-y-2 text-sm">
             <div className="flex items-center justify-between">
               <span className="text-[#4A3F35]">
-                Total commande{' '}
+                {t('orderForm.totalAmount')}{' '}
                 {order.isManualTotal && (
                   <span className="text-xs font-medium text-[#8F652A]">
                     (ajusté manuellement)
@@ -153,7 +155,7 @@ export function OrderDetailsModal({
               </span>
             </div>
             <div className="border-t border-[#E6D8C3] pt-2 flex items-center justify-between">
-              <span className="font-semibold text-[#231E19]">Reste à payer</span>
+              <span className="font-semibold text-[#231E19]">{t('orderForm.remainingAmount')}</span>
               <span className="text-lg font-bold text-[#9E7234] tabular-nums">
                 {formatCurrencyDH(order.remainingPayment)}
               </span>
@@ -169,7 +171,7 @@ export function OrderDetailsModal({
 
           <div>
             <span className="mb-2 block text-xs font-semibold text-[#6E6256]">
-              Statut de production
+              {lang === 'ar' ? 'حالة الإنتاج' : 'Statut de production'}
             </span>
             <div className="grid grid-cols-3 gap-2">
               {ORDER_STATUSES.map((st) => (
@@ -209,7 +211,7 @@ export function OrderDetailsModal({
               className="inline-flex items-center gap-1.5 rounded-xl border border-[#E1D7C7] bg-white px-3 py-2 text-xs font-semibold text-[#4E453B] hover:bg-[#FAF6EF]"
             >
               <Printer className="h-4 w-4" />
-              <span>Imprimer</span>
+              <span>{lang === 'ar' ? 'طباعة' : 'Imprimer'}</span>
             </button>
           </div>
 
@@ -223,7 +225,7 @@ export function OrderDetailsModal({
               className="inline-flex items-center gap-1.5 rounded-xl border border-[#F0C8C3] bg-white px-3 py-2 text-xs font-semibold text-[#B93829] hover:bg-[#FCECE9]"
             >
               <Trash2 className="h-3.5 w-3.5" />
-              <span>Supprimer</span>
+              <span>{t('common.delete')}</span>
             </button>
             <button
               type="button"
@@ -258,6 +260,7 @@ export function EditOrderModal({
   onClose: () => void;
   onSave: (id: number, input: OrderInput) => Promise<void>;
 }) {
+  const { t, lang } = useI18n();
   const [client, setClient] = useState(order.client);
   const [phone, setPhone] = useState(order.phone);
   const [product, setProduct] = useState<OrderProduct>(order.product);
@@ -374,7 +377,7 @@ export function EditOrderModal({
               id="edit-modal-title"
               className="text-lg font-bold text-[#231E19]"
             >
-              Modifier la commande
+              {t('orderForm.editTitle')}
             </h3>
           </div>
           <button
@@ -413,7 +416,7 @@ export function EditOrderModal({
                 htmlFor="edit-phone"
                 className="mb-1 block text-xs font-semibold text-[#3C332B]"
               >
-                Téléphone / WhatsApp
+                {lang === 'ar' ? 'الهاتف / واتساب' : 'Téléphone / WhatsApp'}
               </label>
               <input
                 id="edit-phone"
@@ -479,7 +482,7 @@ export function EditOrderModal({
                         <button
                           type="button"
                           onClick={() => handleRemoveItem(idx)}
-                          aria-label={`Supprimer le format ${idx + 1}`}
+                          aria-label={`{t('common.delete')} le format ${idx + 1}`}
                           className="rounded-md p-1 text-[#7D6E5D] hover:bg-[#FCECE9] hover:text-[#B93829] cursor-pointer"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -599,7 +602,7 @@ export function EditOrderModal({
           <div className="rounded-xl border border-[#EDE1CE] bg-[#FAF4EA] p-4 space-y-2.5 text-sm">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="font-medium text-[#4A3F35]">Total commande</span>
+                <span className="font-medium text-[#4A3F35]">{t('orderForm.totalAmount')}</span>
                 <button
                   type="button"
                   onClick={() => {
@@ -639,7 +642,7 @@ export function EditOrderModal({
 
             <div className="flex items-center justify-between">
               <label htmlFor="edit-advance" className="font-medium text-[#4A3F35]">
-                Avance payée (DH)
+                {t('orderForm.paidAmount')}
               </label>
               <input
                 id="edit-advance"
@@ -656,7 +659,7 @@ export function EditOrderModal({
             )}
 
             <div className="border-t border-[#E6D8C3] pt-2 flex items-center justify-between">
-              <span className="font-semibold text-[#231E19]">Reste à payer</span>
+              <span className="font-semibold text-[#231E19]">{t('orderForm.remainingAmount')}</span>
               <span className="text-lg font-bold text-[#9E7234] tabular-nums">
                 {formatCurrencyDH(remaining)}
               </span>
@@ -675,7 +678,7 @@ export function EditOrderModal({
               onClick={onClose}
               className="rounded-xl border border-[#E1D7C7] bg-white px-4 py-2.5 text-sm font-semibold text-[#4E453B] hover:bg-[#FAF6EF]"
             >
-              Annuler
+              {t('common.cancel')}
             </button>
             <button
               type="submit"
@@ -683,7 +686,7 @@ export function EditOrderModal({
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#A57A3B] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#8E672F] disabled:opacity-65"
             >
               <Check className="h-4 w-4" />
-              <span>{isSaving ? 'Enregistrement...' : 'Enregistrer'}</span>
+              <span>{isSaving ? t('common.loading') : t('common.save')}</span>
             </button>
           </div>
         </form>
@@ -701,6 +704,7 @@ export function DeleteOrderModal({
   onClose: () => void;
   onConfirm: (id: number) => Promise<void>;
 }) {
+  const { t } = useI18n();
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
@@ -738,7 +742,7 @@ export function DeleteOrderModal({
               id="delete-modal-title"
               className="text-lg font-bold text-[#231E19]"
             >
-              Supprimer la commande {order.orderNumber} ?
+              {t('common.delete')} la commande {order.orderNumber} ?
             </h3>
             <p className="mt-1 text-sm text-[#6E6256]">
               Vous êtes sur le point de supprimer définitivement la commande de{' '}
@@ -764,7 +768,7 @@ export function DeleteOrderModal({
             disabled={isDeleting}
             className="rounded-xl border border-[#E1D7C7] bg-white px-4 py-2 text-sm font-semibold text-[#4E453B] hover:bg-[#FAF6EF]"
           >
-            Annuler
+            {t('common.cancel')}
           </button>
           <button
             type="button"
@@ -773,7 +777,7 @@ export function DeleteOrderModal({
             className="inline-flex items-center gap-1.5 rounded-xl bg-[#B93829] px-4 py-2 text-sm font-semibold text-white hover:bg-[#9E2D20] disabled:opacity-65"
           >
             <Trash2 className="h-4 w-4" />
-            <span>{isDeleting ? 'Suppression...' : 'Supprimer'}</span>
+            <span>{isDeleting ? t('common.loading') : t('common.delete')}</span>
           </button>
         </div>
       </div>
