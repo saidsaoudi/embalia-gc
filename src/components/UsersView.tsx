@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { useI18n } from '../i18n/I18nContext';
 import {
   AlertTriangle,
   Check,
@@ -51,6 +52,7 @@ export function UsersView({
   onToggleStatus,
   onDeleteUser,
 }: UsersViewProps) {
+  const { t } = useI18n();
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<UserRole | 'Tous'>('Tous');
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -125,7 +127,7 @@ export function UsersView({
         <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-lg font-bold text-[#231E19]">
-              Gestion des Utilisateurs
+              {t('users.title')}
             </h2>
             <p className="text-xs text-[#7A6E61]">
               {canManageUsers

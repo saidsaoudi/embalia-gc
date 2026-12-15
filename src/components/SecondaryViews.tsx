@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { useI18n } from '../i18n/I18nContext';
 import {
   ArrowRight,
   Check,
@@ -170,6 +171,7 @@ export function DashboardOverview({
 }
 
 export function ClientsView({ orders }: { orders: Order[] }) {
+  const { t } = useI18n();
   const [search, setSearch] = useState('');
   const clients = aggregateClients(orders).filter(
     (c) =>
@@ -184,7 +186,7 @@ export function ClientsView({ orders }: { orders: Order[] }) {
           <Users className="h-5 w-5 text-[#9E7234]" />
           <div>
             <h2 className="text-lg font-bold text-[#231E19]">
-              Répertoire Clients ({clients.length})
+              {t('clients.title')} ({clients.length})
             </h2>
             <p className="text-xs text-[#7A6E61]">
               Synthèse automatique basée sur l&apos;historique des commandes
@@ -276,6 +278,7 @@ export function ReportsView({
   orders: Order[];
   stats: DashboardStats;
 }) {
+  const { lang } = useI18n();
   const exportCsv = () => {
     const headers = [
       'Numero',
@@ -321,7 +324,7 @@ export function ReportsView({
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#EAE2D6] bg-white p-6">
         <div>
           <h2 className="text-lg font-bold text-[#231E19]">
-            Rapports financiers & production
+            {lang === 'ar' ? 'التقارير المالية والإنتاج' : 'Rapports financiers & production'}
           </h2>
           <p className="text-xs text-[#7A6E61]">
             Analyse complète des ventes et créances en Dirhams (DH)
@@ -410,6 +413,7 @@ export function SettingsView({
   onSaveSettings: (next: BusinessSettings) => Promise<void>;
   onResetDemo: () => Promise<void>;
 }) {
+  const { t } = useI18n();
   const [form, setForm] = useState<BusinessSettings>(settings);
   const [saving, setSaving] = useState(false);
   const [resetting, setResetting] = useState(false);
@@ -474,7 +478,7 @@ export function SettingsView({
       >
         <div>
           <h2 className="text-lg font-bold text-[#231E19]">
-            Paramètres de l&apos;atelier Embalia
+            {t('settings.title')}
           </h2>
           <p className="text-xs text-[#7A6E61]">
             Identité de la marque et tarifs unitaires suggérés par défaut
