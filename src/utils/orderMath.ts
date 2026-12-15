@@ -10,7 +10,7 @@ import {
   type OrderProduct,
   type OrderStatus,
   type OrderValidationErrors,
-} from '../types/order';
+} from '../types/order.js';
 
 function roundMoney(value: number): number {
   if (!Number.isFinite(value)) return 0;
