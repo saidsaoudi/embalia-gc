@@ -3,7 +3,7 @@ import {
   type BackofficeUser,
   type UserRole,
   type UserValidationErrors,
-} from '../types/order';
+} from '../types/order.js';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
