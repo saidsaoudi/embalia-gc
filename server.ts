@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import express, {
   type NextFunction,
   type Request,
@@ -12,6 +13,7 @@ import {
   buildSessionCookieHeader,
   getEnvAdminPassword,
   hashPassword,
+  initializeAuth,
   parseCookies,
   revokeSessionToken,
   signSessionToken,
@@ -21,7 +23,6 @@ import {
 } from './src/server/auth.ts';
 import {
   claimInitialAdmin,
-  closeDb,
   countActiveAdminUsers,
   countAdminUsers,
   createBackofficeUser,
@@ -30,11 +31,11 @@ import {
   deleteOrder,
   findUserForAuth,
   getBusinessSettings,
-  getDb,
   getFirstActiveAdmin,
   getOrderById,
   getUserByEmail,
   getUserById,
+  initializeDb,
   listOrders,
   listUsers,
   recordUserLogin,
@@ -58,10 +59,23 @@ import { isValidOrderStatus, validateOrderInput } from './src/utils/orderMath.ts
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT) || 3000;
+export const app = express();
 
 interface AuthRequest extends Request {
   authUser?: BackofficeUser;
   authToken?: string;
+}
+
+function asyncRoute(
+  handler: (
+    req: AuthRequest,
+    res: Response,
+    next: NextFunction,
+  ) => Promise<void>,
+) {
+  return (req: Request, res: Response, next: NextFunction): void => {
+    void handler(req as AuthRequest, res, next).catch(next);
+  };
 }
 
 function extractSessionToken(req: Request): string | null {
@@ -75,20 +89,20 @@ function extractSessionToken(req: Request): string | null {
   return cookieToken ? cookieToken.trim() : null;
 }
 
-function getAuthenticatedUserFromRequest(
+async function getAuthenticatedUserFromRequest(
   req: Request,
-): { user: BackofficeUser; token: string } | null {
+): Promise<{ user: BackofficeUser; token: string } | null> {
   const token = extractSessionToken(req);
   if (!token) return null;
-  const verified = verifySessionToken(token);
+  const verified = await verifySessionToken(token);
   if (!verified) return null;
-  const user = getUserById(verified.uid);
+  const user = await getUserById(verified.uid);
   if (!user || !user.isActive) return null;
   return { user, token };
 }
 
-function requireAuth(req: AuthRequest, res: Response, next: NextFunction): void {
-  const auth = getAuthenticatedUserFromRequest(req);
+const requireAuth = asyncRoute(async (req, res, next) => {
+  const auth = await getAuthenticatedUserFromRequest(req);
   if (!auth) {
     res.status(401).json({ error: 'Authentification requise.' });
     return;
@@ -97,7 +111,7 @@ function requireAuth(req: AuthRequest, res: Response, next: NextFunction): void 
   req.authUser = auth.user;
   req.authToken = auth.token;
   next();
-}
+});
 
 function requireAdmin(req: AuthRequest, res: Response, next: NextFunction): void {
   if (!req.authUser || req.authUser.role !== 'Admin') {
@@ -109,10 +123,10 @@ function requireAdmin(req: AuthRequest, res: Response, next: NextFunction): void
   next();
 }
 
-async function startServer() {
-  getDb();
+async function configureApp() {
+  await initializeDb();
+  await initializeAuth();
 
-  const app = express();
   app.set('trust proxy', 1);
   app.set('etag', false);
   app.use(express.json());
@@ -127,24 +141,24 @@ async function startServer() {
   });
 
   app.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok', database: 'sqlite' });
+    res.json({ status: 'ok', database: 'postgres' });
   });
 
   // --- Routes d'authentification publiques ---
-  app.get('/api/auth/status', (req, res) => {
+  app.get('/api/auth/status', asyncRoute(async (req, res) => {
     const envAdminConfigured = Boolean(getEnvAdminPassword());
-    const hasAdminInDb = countAdminUsers() > 0;
-    const auth = getAuthenticatedUserFromRequest(req);
+    const hasAdminInDb = (await countAdminUsers()) > 0;
+    const auth = await getAuthenticatedUserFromRequest(req);
     res.json({
       needsInitialSetup: !envAdminConfigured && !hasAdminInDb,
       envAdminConfigured,
       authenticated: Boolean(auth),
       user: auth?.user ?? null,
     });
-  });
+  }));
 
-  app.post('/api/auth/setup-admin', (req, res) => {
-    if (getEnvAdminPassword() || countAdminUsers() > 0) {
+  app.post('/api/auth/setup-admin', asyncRoute(async (req, res) => {
+    if (getEnvAdminPassword() || (await countAdminUsers()) > 0) {
       res.status(409).json({
         error: 'Un compte administrateur est déjà configuré.',
       });
@@ -174,7 +188,7 @@ async function startServer() {
     }
 
     try {
-      const created = claimInitialAdmin({
+      const created = await claimInitialAdmin({
         fullName: fullName ?? '',
         email: email ?? '',
         passwordHash: hashPassword(password ?? ''),
@@ -194,9 +208,9 @@ async function startServer() {
         error: "Impossible de créer le compte administrateur.",
       });
     }
-  });
+  }));
 
-  app.post('/api/auth/login', (req, res) => {
+  app.post('/api/auth/login', asyncRoute(async (req, res) => {
     const { email, password } = req.body as {
       email?: string;
       password?: string;
@@ -213,15 +227,15 @@ async function startServer() {
 
     // 1. Si ADMIN_PASSWORD est défini dans .env, il permet de se connecter au compte Admin
     if (getEnvAdminPassword() && verifyEnvAdminPassword(rawPassword)) {
-      let adminUser = findUserForAuth(normalizedEmail)?.user ?? null;
+      let adminUser = (await findUserForAuth(normalizedEmail))?.user ?? null;
       if (adminUser && adminUser.role !== 'Admin') {
         adminUser = null;
       }
       if (!adminUser) {
-        adminUser = getFirstActiveAdmin();
+        adminUser = await getFirstActiveAdmin();
       }
       if (!adminUser) {
-        adminUser = createBackofficeUser({
+        adminUser = await createBackofficeUser({
           fullName: 'Administrateur Embalia',
           email: normalizedEmail.includes('@')
             ? normalizedEmail
@@ -235,16 +249,16 @@ async function startServer() {
         res.status(403).json({ error: 'Ce compte utilisateur est désactivé.' });
         return;
       }
-      recordUserLogin(adminUser.id);
-      const fresh = getUserById(adminUser.id) ?? adminUser;
+      await recordUserLogin(adminUser.id);
+      const fresh = (await getUserById(adminUser.id)) ?? adminUser;
       const token = signSessionToken(fresh);
       res.setHeader('Set-Cookie', buildSessionCookieHeader(req, token));
       res.json({ token, user: fresh });
       return;
     }
 
-    // 2. Vérification standard contre le hash scrypt stocké en SQLite
-    const found = findUserForAuth(normalizedEmail);
+    // 2. Vérification standard contre le hash scrypt stocké en base
+    const found = await findUserForAuth(normalizedEmail);
     if (!found || !verifyPassword(rawPassword, found.passwordHash)) {
       res.status(401).json({
         error: 'Identifiant ou mot de passe incorrect.',
@@ -259,28 +273,28 @@ async function startServer() {
       return;
     }
 
-    recordUserLogin(found.user.id);
-    const freshUser = getUserById(found.user.id) ?? found.user;
+    await recordUserLogin(found.user.id);
+    const freshUser = (await getUserById(found.user.id)) ?? found.user;
     const token = signSessionToken(freshUser);
     res.setHeader('Set-Cookie', buildSessionCookieHeader(req, token));
     res.json({ token, user: freshUser });
-  });
+  }));
 
-  app.post('/api/auth/logout', (req: AuthRequest, res) => {
+  app.post('/api/auth/logout', asyncRoute(async (req, res) => {
     const token = extractSessionToken(req);
     if (token) {
-      revokeSessionToken(token);
+      await revokeSessionToken(token);
     }
     res.setHeader('Set-Cookie', buildClearSessionCookieHeader(req));
     res.json({ loggedOut: true });
-  });
+  }));
 
   app.get('/api/auth/me', requireAuth, (req: AuthRequest, res) => {
     res.json({ user: req.authUser });
   });
 
   // --- Routes Backoffice Utilisateurs (protégées) ---
-  app.get('/api/users', requireAuth, (req: AuthRequest, res) => {
+  app.get('/api/users', requireAuth, asyncRoute(async (req, res) => {
     if (req.authUser?.role !== 'Admin') {
       res.json({
         users: req.authUser ? [req.authUser] : [],
@@ -288,10 +302,10 @@ async function startServer() {
       });
       return;
     }
-    res.json({ users: listUsers(), canManageUsers: true });
-  });
+    res.json({ users: await listUsers(), canManageUsers: true });
+  }));
 
-  app.post('/api/users', requireAuth, requireAdmin, (req: AuthRequest, res) => {
+  app.post('/api/users', requireAuth, requireAdmin, asyncRoute(async (req, res) => {
     const body = req.body as UserCreateInput;
     const validation = validateUserForm({
       fullName: body.fullName ?? '',
@@ -309,7 +323,7 @@ async function startServer() {
       return;
     }
 
-    if (getUserByEmail(body.email)) {
+    if (await getUserByEmail(body.email)) {
       res.status(409).json({
         error: 'Un utilisateur avec cet email existe déjà.',
       });
@@ -317,7 +331,7 @@ async function startServer() {
     }
 
     try {
-      const created = createBackofficeUser({
+      const created = await createBackofficeUser({
         fullName: body.fullName,
         email: body.email,
         passwordHash: hashPassword(body.password),
@@ -329,16 +343,16 @@ async function startServer() {
       console.error('Failed to create user:', error);
       res.status(500).json({ error: "Impossible de créer l'utilisateur." });
     }
-  });
+  }));
 
-  app.put('/api/users/:id', requireAuth, requireAdmin, (req: AuthRequest, res) => {
+  app.put('/api/users/:id', requireAuth, requireAdmin, asyncRoute(async (req, res) => {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) {
       res.status(400).json({ error: 'Identifiant utilisateur invalide.' });
       return;
     }
 
-    const existing = getUserById(id);
+    const existing = await getUserById(id);
     if (!existing) {
       res.status(404).json({ error: 'Utilisateur introuvable.' });
       return;
@@ -361,7 +375,7 @@ async function startServer() {
       return;
     }
 
-    const duplicate = getUserByEmail(body.email);
+    const duplicate = await getUserByEmail(body.email);
     if (duplicate && duplicate.id !== id) {
       res.status(409).json({
         error: 'Un autre utilisateur utilise déjà cet email.',
@@ -380,7 +394,7 @@ async function startServer() {
       existing.role === 'Admin' &&
       existing.isActive &&
       (body.role !== 'Admin' || !body.isActive) &&
-      countActiveAdminUsers() <= 1
+      (await countActiveAdminUsers()) <= 1
     ) {
       res.status(400).json({
         error: 'Il doit rester au moins un administrateur actif.',
@@ -389,7 +403,7 @@ async function startServer() {
     }
 
     try {
-      const updated = updateBackofficeUser(id, {
+      const updated = await updateBackofficeUser(id, {
         fullName: body.fullName,
         email: body.email,
         passwordHash: body.password ? hashPassword(body.password) : undefined,
@@ -401,20 +415,20 @@ async function startServer() {
       console.error('Failed to update user:', error);
       res.status(500).json({ error: "Impossible de modifier l'utilisateur." });
     }
-  });
+  }));
 
   app.patch(
     '/api/users/:id/status',
     requireAuth,
     requireAdmin,
-    (req: AuthRequest, res) => {
+    asyncRoute(async (req, res) => {
       const id = Number(req.params.id);
       if (!Number.isInteger(id) || id <= 0) {
         res.status(400).json({ error: 'Identifiant utilisateur invalide.' });
         return;
       }
 
-      const existing = getUserById(id);
+      const existing = await getUserById(id);
       if (!existing) {
         res.status(404).json({ error: 'Utilisateur introuvable.' });
         return;
@@ -432,7 +446,7 @@ async function startServer() {
         existing.role === 'Admin' &&
         existing.isActive &&
         !nextActive &&
-        countActiveAdminUsers() <= 1
+        (await countActiveAdminUsers()) <= 1
       ) {
         res.status(400).json({
           error: 'Il doit rester au moins un administrateur actif.',
@@ -440,16 +454,16 @@ async function startServer() {
         return;
       }
 
-      const updated = updateUserActiveStatus(id, nextActive);
+      const updated = await updateUserActiveStatus(id, nextActive);
       res.json({ user: updated });
-    },
+    }),
   );
 
   app.delete(
     '/api/users/:id',
     requireAuth,
     requireAdmin,
-    (req: AuthRequest, res) => {
+    asyncRoute(async (req, res) => {
       const id = Number(req.params.id);
       if (!Number.isInteger(id) || id <= 0) {
         res.status(400).json({ error: 'Identifiant utilisateur invalide.' });
@@ -463,7 +477,7 @@ async function startServer() {
         return;
       }
 
-      const existing = getUserById(id);
+      const existing = await getUserById(id);
       if (!existing) {
         res.status(404).json({ error: 'Utilisateur introuvable.' });
         return;
@@ -472,7 +486,7 @@ async function startServer() {
       if (
         existing.role === 'Admin' &&
         existing.isActive &&
-        countActiveAdminUsers() <= 1
+        (await countActiveAdminUsers()) <= 1
       ) {
         res.status(400).json({
           error: 'Impossible de supprimer le dernier administrateur actif.',
@@ -480,23 +494,23 @@ async function startServer() {
         return;
       }
 
-      deleteBackofficeUser(id);
+      await deleteBackofficeUser(id);
       res.json({ deleted: true, id });
-    },
+    }),
   );
 
   // --- Routes Commandes & Paramètres (protégées) ---
-  app.get('/api/orders', requireAuth, (_req, res) => {
+  app.get('/api/orders', requireAuth, asyncRoute(async (_req, res) => {
     try {
-      const orders = listOrders();
+      const orders = await listOrders();
       res.json({ orders });
     } catch (error) {
       console.error('Failed to list orders:', error);
       res.status(500).json({ error: 'Impossible de charger les commandes.' });
     }
-  });
+  }));
 
-  app.get('/api/orders/:id', requireAuth, (req, res) => {
+  app.get('/api/orders/:id', requireAuth, asyncRoute(async (req, res) => {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) {
       res.status(400).json({ error: 'Identifiant de commande invalide.' });
@@ -504,7 +518,7 @@ async function startServer() {
     }
 
     try {
-      const order = getOrderById(id);
+      const order = await getOrderById(id);
       if (!order) {
         res.status(404).json({ error: 'Commande introuvable.' });
         return;
@@ -514,9 +528,9 @@ async function startServer() {
       console.error('Failed to read order:', error);
       res.status(500).json({ error: 'Erreur lors de la lecture de la commande.' });
     }
-  });
+  }));
 
-  app.post('/api/orders', requireAuth, (req, res) => {
+  app.post('/api/orders', requireAuth, asyncRoute(async (req, res) => {
     const body = req.body as OrderInput;
     const validation = validateOrderInput(body);
     if (!validation.valid) {
@@ -533,15 +547,15 @@ async function startServer() {
     }
 
     try {
-      const order = createOrder(body);
+      const order = await createOrder(body);
       res.status(201).json({ order });
     } catch (error) {
       console.error('Failed to create order:', error);
       res.status(500).json({ error: "Impossible d'enregistrer la commande." });
     }
-  });
+  }));
 
-  app.put('/api/orders/:id', requireAuth, (req, res) => {
+  app.put('/api/orders/:id', requireAuth, asyncRoute(async (req, res) => {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) {
       res.status(400).json({ error: 'Identifiant de commande invalide.' });
@@ -564,7 +578,7 @@ async function startServer() {
     }
 
     try {
-      const updated = updateOrder(id, body);
+      const updated = await updateOrder(id, body);
       if (!updated) {
         res.status(404).json({ error: 'Commande introuvable.' });
         return;
@@ -574,9 +588,9 @@ async function startServer() {
       console.error('Failed to update order:', error);
       res.status(500).json({ error: 'Impossible de mettre à jour la commande.' });
     }
-  });
+  }));
 
-  app.patch('/api/orders/:id/status', requireAuth, (req, res) => {
+  app.patch('/api/orders/:id/status', requireAuth, asyncRoute(async (req, res) => {
     const id = Number(req.params.id);
     const status = String(req.body?.status ?? '');
     if (!Number.isInteger(id) || id <= 0) {
@@ -589,7 +603,7 @@ async function startServer() {
     }
 
     try {
-      const updated = updateOrderStatus(id, status);
+      const updated = await updateOrderStatus(id, status);
       if (!updated) {
         res.status(404).json({ error: 'Commande introuvable.' });
         return;
@@ -599,9 +613,9 @@ async function startServer() {
       console.error('Failed to update status:', error);
       res.status(500).json({ error: 'Impossible de changer le statut.' });
     }
-  });
+  }));
 
-  app.delete('/api/orders/:id', requireAuth, (req, res) => {
+  app.delete('/api/orders/:id', requireAuth, asyncRoute(async (req, res) => {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) {
       res.status(400).json({ error: 'Identifiant de commande invalide.' });
@@ -609,7 +623,7 @@ async function startServer() {
     }
 
     try {
-      const deleted = deleteOrder(id);
+      const deleted = await deleteOrder(id);
       if (!deleted) {
         res.status(404).json({ error: 'Commande introuvable.' });
         return;
@@ -619,11 +633,11 @@ async function startServer() {
       console.error('Failed to delete order:', error);
       res.status(500).json({ error: 'Impossible de supprimer la commande.' });
     }
-  });
+  }));
 
-  app.post('/api/orders/reset-demo', requireAuth, requireAdmin, (_req, res) => {
+  app.post('/api/orders/reset-demo', requireAuth, requireAdmin, asyncRoute(async (_req, res) => {
     try {
-      const orders = resetDemoOrders();
+      const orders = await resetDemoOrders();
       res.json({ orders });
     } catch (error) {
       console.error('Failed to reset demo orders:', error);
@@ -631,21 +645,21 @@ async function startServer() {
         error: 'Impossible de réinitialiser les données de démonstration.',
       });
     }
-  });
+  }));
 
-  app.get('/api/settings', requireAuth, (_req, res) => {
+  app.get('/api/settings', requireAuth, asyncRoute(async (_req, res) => {
     try {
-      const settings = getBusinessSettings();
+      const settings = await getBusinessSettings();
       res.json({ settings });
     } catch (error) {
       console.error('Failed to fetch settings:', error);
       res.status(500).json({ error: 'Impossible de charger les paramètres.' });
     }
-  });
+  }));
 
-  app.put('/api/settings', requireAuth, requireAdmin, (req, res) => {
+  app.put('/api/settings', requireAuth, requireAdmin, asyncRoute(async (req, res) => {
     try {
-      const settings = saveBusinessSettings(req.body as BusinessSettings);
+      const settings = await saveBusinessSettings(req.body as BusinessSettings);
       res.json({ settings });
     } catch (error) {
       console.error('Failed to save settings:', error);
@@ -653,7 +667,22 @@ async function startServer() {
         error: "Impossible d'enregistrer les paramètres.",
       });
     }
+  }));
+
+  app.use('/api', (_req, res) => {
+    res.status(404).json({ error: 'Route API introuvable.' });
   });
+  app.use(
+    '/api',
+    (error: unknown, _req: Request, res: Response, next: NextFunction) => {
+      if (res.headersSent) {
+        next(error);
+        return;
+      }
+      console.error('Unhandled API request error:', error);
+      res.status(500).json({ error: 'Erreur interne du serveur.' });
+    },
+  );
 
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
@@ -668,22 +697,25 @@ async function startServer() {
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }
-
-  const server = app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Embalia server running at http://0.0.0.0:${PORT}`);
-  });
-
-  const shutdown = () => {
-    server.close(() => {
-      closeDb();
-      process.exit(0);
-    });
-  };
-  process.on('SIGINT', shutdown);
-  process.on('SIGTERM', shutdown);
 }
 
-startServer().catch((err) => {
-  console.error('Server failed to start:', err);
-  process.exit(1);
-});
+export const appReady = configureApp();
+
+if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
+  appReady.then(() => {
+    const server = app.listen(PORT, '0.0.0.0', () => {
+      console.log(`Embalia server running at http://0.0.0.0:${PORT}`);
+    });
+
+    const shutdown = () => {
+      server.close(() => {
+        process.exit(0);
+      });
+    };
+    process.on('SIGINT', shutdown);
+    process.on('SIGTERM', shutdown);
+  }).catch((err) => {
+    console.error('Server failed to start:', err);
+    process.exit(1);
+  });
+}

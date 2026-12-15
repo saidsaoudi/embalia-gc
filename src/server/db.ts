@@ -1,7 +1,5 @@
 import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import { neon } from '@neondatabase/serverless';
 import type {
   BackofficeUser,
   BusinessSettings,
@@ -38,6 +36,8 @@ const DEFAULT_SETTINGS: BusinessSettings = {
   },
 };
 
+type SqlParam = string | number | boolean | null | Date;
+
 interface OrderRow {
   id: number;
   order_number: string;
@@ -46,9 +46,9 @@ interface OrderRow {
   product: string;
   quantity: number;
   unit_price: number;
-  items_json?: string;
+  items_json: string | OrderItem[];
   total: number;
-  is_manual_total: number;
+  is_manual_total: boolean;
   advance_paid: number;
   remaining_payment: number;
   status: string;
@@ -57,67 +57,88 @@ interface OrderRow {
   updated_at: string;
 }
 
-function resolveDbPath(): string {
-  const configured = process.env['SQLITE_DB_PATH']?.trim();
-  if (configured) {
-    return path.isAbsolute(configured)
-      ? configured
-      : path.resolve(process.cwd(), configured);
-  }
-  return path.resolve(process.cwd(), 'data', 'embalia.db');
+interface UserRow {
+  id: number;
+  full_name: string;
+  email: string;
+  password_hash?: string;
+  role: string;
+  is_active: boolean;
+  created_at: string;
+  last_login_at: string | null;
 }
 
-const DB_PATH = resolveDbPath();
-const DB_DIR = path.dirname(DB_PATH);
+let sqlClient: ReturnType<typeof neon> | null = null;
 
-let dbInstance: DatabaseSync | null = null;
-
-function parseItemsJson(raw: string | undefined, fallbackQty: number, fallbackPrice: number): OrderItem[] {
-  if (raw) {
-    try {
-      const parsed = JSON.parse(raw) as unknown;
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed.map((entry) => {
-          const obj = (entry ?? {}) as Partial<OrderItem>;
-          return {
-            dimensions: String(obj.dimensions ?? '').trim(),
-            quantity: Number(obj.quantity) || 0,
-            unitPrice: Number(obj.unitPrice) || 0,
-          };
-        });
-      }
-    } catch {
-      // ignore invalid json
-    }
+function getSql(): ReturnType<typeof neon> {
+  const connectionString = process.env['DATABASE_URL']?.trim();
+  if (!connectionString) {
+    throw new Error('DATABASE_URL must be configured for Neon Postgres.');
   }
-  return [
-    {
-      dimensions: '',
-      quantity: fallbackQty,
-      unitPrice: fallbackPrice,
-    },
-  ];
+  if (!sqlClient) sqlClient = neon(connectionString);
+  return sqlClient;
+}
+
+async function query<T extends object>(
+  statement: string,
+  params: SqlParam[] = [],
+): Promise<T[]> {
+  return (await getSql().query(statement, params)) as T[];
+}
+
+function parseItemsJson(
+  raw: string | OrderItem[],
+  fallbackQty: number,
+  fallbackPrice: number,
+): OrderItem[] {
+  try {
+    const parsed: unknown = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      return parsed.map((entry) => {
+        const obj = (entry ?? {}) as Partial<OrderItem>;
+        return {
+          dimensions: String(obj.dimensions ?? '').trim(),
+          quantity: Number(obj.quantity) || 0,
+          unitPrice: Number(obj.unitPrice) || 0,
+        };
+      });
+    }
+  } catch {
+    // Keep old rows readable if their item JSON is malformed.
+  }
+  return [{ dimensions: '', quantity: fallbackQty, unitPrice: fallbackPrice }];
 }
 
 function mapRowToOrder(row: OrderRow): Order {
-  const items = parseItemsJson(row.items_json, row.quantity, row.unit_price);
   return {
-    id: row.id,
+    id: Number(row.id),
     orderNumber: row.order_number,
     client: row.client,
     phone: row.phone,
     product: row.product as OrderProduct,
-    quantity: row.quantity,
-    unitPrice: row.unit_price,
-    items,
-    total: row.total,
-    isManualTotal: Boolean(row.is_manual_total),
-    advancePaid: row.advance_paid,
-    remainingPayment: row.remaining_payment,
+    quantity: Number(row.quantity),
+    unitPrice: Number(row.unit_price),
+    items: parseItemsJson(row.items_json, Number(row.quantity), Number(row.unit_price)),
+    total: Number(row.total),
+    isManualTotal: row.is_manual_total,
+    advancePaid: Number(row.advance_paid),
+    remainingPayment: Number(row.remaining_payment),
     status: row.status as OrderStatus,
     notes: row.notes ?? '',
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+  };
+}
+
+function mapRowToUser(row: UserRow): BackofficeUser {
+  return {
+    id: Number(row.id),
+    fullName: row.full_name,
+    email: row.email,
+    role: row.role as UserRole,
+    isActive: row.is_active,
+    createdAt: row.created_at,
+    lastLoginAt: row.last_login_at ?? null,
   };
 }
 
@@ -230,192 +251,176 @@ function getInitialSeedOrders() {
   ];
 }
 
-function seedOrdersIfNeeded(db: DatabaseSync) {
-  const flagRow = db
-    .prepare("SELECT value FROM app_settings WHERE key = 'seeded_v1'")
-    .get() as { value: string } | undefined;
-
-  if (flagRow?.value === '1') {
-    return;
-  }
-
-  const countRow = db.prepare('SELECT COUNT(*) AS count FROM orders').get() as {
-    count: number;
-  };
-
-  if (countRow.count === 0) {
-    insertSeedRows(db);
-  }
-
-  db.prepare(
-    "INSERT INTO app_settings (key, value) VALUES ('seeded_v1', '1') ON CONFLICT(key) DO UPDATE SET value = '1'",
-  ).run();
+function getSeedOrderParams(item: ReturnType<typeof getInitialSeedOrders>[number]): SqlParam[] {
+  const total = calculateOrderTotal(item.quantity, item.unitPrice, item.isManualTotal);
+  return [
+    item.seq,
+    formatOrderNumber(item.seq),
+    item.client,
+    item.phone,
+    item.product,
+    item.quantity,
+    item.unitPrice,
+    JSON.stringify([{ dimensions: '', quantity: item.quantity, unitPrice: item.unitPrice }]),
+    total,
+    item.isManualTotal,
+    item.advancePaid,
+    calculateRemainingPayment(total, item.advancePaid),
+    item.status,
+    item.notes,
+    item.createdAt,
+    item.createdAt,
+  ];
 }
 
-function insertSeedRows(db: DatabaseSync) {
-  const insertStmt = db.prepare(`
-    INSERT INTO orders (
-      id, order_number, client, phone, product, quantity, unit_price, items_json,
-      total, is_manual_total, advance_paid, remaining_payment,
-      status, notes, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
-
-  for (const item of getInitialSeedOrders()) {
-    const total = calculateOrderTotal(item.quantity, item.unitPrice, item.isManualTotal);
-    const remaining = calculateRemainingPayment(total, item.advancePaid);
-    const itemsJson = JSON.stringify([
-      { dimensions: '', quantity: item.quantity, unitPrice: item.unitPrice },
-    ]);
-    insertStmt.run(
-      item.seq,
-      formatOrderNumber(item.seq),
-      item.client,
-      item.phone,
-      item.product,
-      item.quantity,
-      item.unitPrice,
-      itemsJson,
-      total,
-      item.isManualTotal ? 1 : 0,
-      item.advancePaid,
-      remaining,
-      item.status,
-      item.notes,
-      item.createdAt,
-      item.createdAt,
-    );
-  }
+async function insertSeedRows(): Promise<void> {
+  const statements = getInitialSeedOrders().map((item) =>
+    getSql().query(
+      `INSERT INTO orders (
+        id, order_number, client, phone, product, quantity, unit_price, items_json,
+        total, is_manual_total, advance_paid, remaining_payment,
+        status, notes, created_at, updated_at
+      ) VALUES (
+        $1, $2, $3, $4, $5, $6, $7, $8::jsonb,
+        $9, $10, $11, $12, $13, $14, $15, $16
+      ) ON CONFLICT (id) DO NOTHING`,
+      getSeedOrderParams(item),
+    ),
+  );
+  await getSql().transaction(statements);
 }
 
-export function getDb(): DatabaseSync {
-  if (dbInstance) return dbInstance;
-
-  fs.mkdirSync(DB_DIR, { recursive: true });
-  const db = new DatabaseSync(DB_PATH);
-  db.exec('PRAGMA busy_timeout = 5000;');
-  try {
-    db.exec('PRAGMA wal_checkpoint(TRUNCATE);');
-  } catch {
-    // ignore if not currently in WAL mode
-  }
-  db.exec('PRAGMA journal_mode = DELETE;');
-  db.exec('PRAGMA synchronous = FULL;');
-
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS orders (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+export async function initializeDb(): Promise<void> {
+  const sql = getSql();
+  await sql.transaction([
+    sql`CREATE TABLE IF NOT EXISTS orders (
+      id INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
       order_number TEXT NOT NULL UNIQUE,
       client TEXT NOT NULL,
       phone TEXT NOT NULL,
       product TEXT NOT NULL CHECK (product IN ('Sac papier', 'Sac plastique', 'Boîte', 'Autre')),
       quantity INTEGER NOT NULL CHECK (quantity > 0),
-      unit_price REAL NOT NULL CHECK (unit_price >= 0),
-      items_json TEXT NOT NULL DEFAULT '[]',
-      total REAL NOT NULL CHECK (total >= 0),
-      is_manual_total INTEGER NOT NULL DEFAULT 0,
-      advance_paid REAL NOT NULL DEFAULT 0 CHECK (advance_paid >= 0),
-      remaining_payment REAL NOT NULL DEFAULT 0 CHECK (remaining_payment >= 0),
+      unit_price DOUBLE PRECISION NOT NULL CHECK (unit_price >= 0),
+      items_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+      total DOUBLE PRECISION NOT NULL CHECK (total >= 0),
+      is_manual_total BOOLEAN NOT NULL DEFAULT false,
+      advance_paid DOUBLE PRECISION NOT NULL DEFAULT 0 CHECK (advance_paid >= 0),
+      remaining_payment DOUBLE PRECISION NOT NULL DEFAULT 0 CHECK (remaining_payment >= 0),
       status TEXT NOT NULL DEFAULT 'En attente' CHECK (status IN ('En attente', 'En production', 'Terminée')),
       notes TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
-    );
-
-    CREATE INDEX IF NOT EXISTS idx_orders_client ON orders(client);
-    CREATE INDEX IF NOT EXISTS idx_orders_phone ON orders(phone);
-    CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
-    CREATE INDEX IF NOT EXISTS idx_orders_created_at ON orders(created_at);
-
-    CREATE TABLE IF NOT EXISTS users (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
+    )`,
+    sql`CREATE INDEX IF NOT EXISTS idx_orders_client ON orders(client)`,
+    sql`CREATE INDEX IF NOT EXISTS idx_orders_phone ON orders(phone)`,
+    sql`CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status)`,
+    sql`CREATE INDEX IF NOT EXISTS idx_orders_created_at ON orders(created_at)`,
+    sql`CREATE TABLE IF NOT EXISTS users (
+      id INTEGER GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
       full_name TEXT NOT NULL,
       email TEXT NOT NULL UNIQUE,
       password_hash TEXT NOT NULL,
       role TEXT NOT NULL DEFAULT 'Gestionnaire' CHECK (role IN ('Admin', 'Gestionnaire', 'Production')),
-      is_active INTEGER NOT NULL DEFAULT 1,
+      is_active BOOLEAN NOT NULL DEFAULT true,
       created_at TEXT NOT NULL,
       last_login_at TEXT
-    );
-
-    CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
-
-    CREATE TABLE IF NOT EXISTS app_settings (
+    )`,
+    sql`CREATE INDEX IF NOT EXISTS idx_users_email ON users(email)`,
+    sql`CREATE TABLE IF NOT EXISTS app_settings (
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
-    );
-  `);
+    )`,
+    sql`CREATE TABLE IF NOT EXISTS revoked_sessions (
+      jti TEXT PRIMARY KEY,
+      expires_at BIGINT NOT NULL
+    )`,
+  ]);
 
-  const orderColumns = db.prepare('PRAGMA table_info(orders)').all() as Array<{
-    name: string;
-  }>;
-  if (!orderColumns.some((col) => col.name === 'items_json')) {
-    db.exec("ALTER TABLE orders ADD COLUMN items_json TEXT NOT NULL DEFAULT '[]';");
-  }
-
-  seedOrdersIfNeeded(db);
-  dbInstance = db;
-  return db;
-}
-
-export function closeDb(): void {
-  if (dbInstance) {
-    try {
-      dbInstance.close();
-    } catch {
-      // ignore close errors
+  const flag = await query<{ value: string }>(
+    "SELECT value FROM app_settings WHERE key = 'seeded_v1'",
+  );
+  if (flag[0]?.value !== '1') {
+    const count = await query<{ count: string }>('SELECT COUNT(*) AS count FROM orders');
+    if (Number(count[0]?.count ?? 0) === 0) {
+      await insertSeedRows();
     }
-    dbInstance = null;
+    await query(
+      `INSERT INTO app_settings (key, value) VALUES ('seeded_v1', '1')
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+    );
   }
+
+  await query(
+    `SELECT setval(
+      pg_get_serial_sequence('orders', 'id'),
+      GREATEST(COALESCE((SELECT MAX(id) FROM orders), 100), 100),
+      true
+    )`,
+  );
+  await query('DELETE FROM revoked_sessions WHERE expires_at <= $1', [Date.now()]);
 }
 
-export function getOrCreateSessionSecret(): string {
-  const db = getDb();
-  const row = db
-    .prepare("SELECT value FROM app_settings WHERE key = 'session_signing_key'")
-    .get() as { value: string } | undefined;
-
-  if (row?.value && row.value.length >= 32) {
-    return row.value;
-  }
+export async function getOrCreateSessionSecret(): Promise<string> {
+  const rows = await query<{ value: string }>(
+    "SELECT value FROM app_settings WHERE key = 'session_signing_key'",
+  );
+  if (rows[0]?.value && rows[0].value.length >= 32) return rows[0].value;
 
   const generated = crypto.randomBytes(32).toString('hex');
-  db.prepare(
-    "INSERT INTO app_settings (key, value) VALUES ('session_signing_key', ?) ON CONFLICT(key) DO NOTHING",
-  ).run(generated);
-
-  const stored = db
-    .prepare("SELECT value FROM app_settings WHERE key = 'session_signing_key'")
-    .get() as { value: string } | undefined;
-
-  return stored?.value || generated;
+  await query(
+    `INSERT INTO app_settings (key, value) VALUES ('session_signing_key', $1)
+     ON CONFLICT (key) DO NOTHING`,
+    [generated],
+  );
+  const stored = await query<{ value: string }>(
+    "SELECT value FROM app_settings WHERE key = 'session_signing_key'",
+  );
+  if (!stored[0]?.value) {
+    throw new Error('Unable to initialize the session signing key.');
+  }
+  return stored[0].value;
 }
 
-export function listOrders(): Order[] {
-  const db = getDb();
-  const rows = db
-    .prepare('SELECT * FROM orders ORDER BY id DESC')
-    .all() as unknown as OrderRow[];
+export async function isSessionTokenRevoked(jti: string): Promise<boolean> {
+  const rows = await query<{ jti: string }>(
+    'SELECT jti FROM revoked_sessions WHERE jti = $1 AND expires_at > $2',
+    [jti, Date.now()],
+  );
+  return rows.length > 0;
+}
+
+export async function persistRevokedSessionToken(
+  jti: string,
+  expiresAt: number,
+): Promise<void> {
+  await query(
+    `INSERT INTO revoked_sessions (jti, expires_at) VALUES ($1, $2)
+     ON CONFLICT (jti) DO UPDATE SET expires_at = EXCLUDED.expires_at`,
+    [jti, expiresAt],
+  );
+}
+
+export async function listOrders(): Promise<Order[]> {
+  const rows = await query<OrderRow>('SELECT * FROM orders ORDER BY id DESC');
   return rows.map(mapRowToOrder);
 }
 
-export function getOrderById(id: number): Order | null {
-  const db = getDb();
-  const row = db
-    .prepare('SELECT * FROM orders WHERE id = ?')
-    .get(id) as unknown as OrderRow | undefined;
-  return row ? mapRowToOrder(row) : null;
+export async function getOrderById(id: number): Promise<Order | null> {
+  const rows = await query<OrderRow>('SELECT * FROM orders WHERE id = $1', [id]);
+  return rows[0] ? mapRowToOrder(rows[0]) : null;
 }
 
-export function createOrder(input: OrderInput): Order {
-  const db = getDb();
-  const now = new Date().toISOString();
-  const maxRow = db
-    .prepare('SELECT COALESCE(MAX(id), 100) AS maxId FROM orders')
-    .get() as { maxId: number };
+export async function createOrder(input: OrderInput): Promise<Order> {
+  const sequence = await query<{ id: number }>(
+    "SELECT nextval(pg_get_serial_sequence('orders', 'id')) AS id",
+  );
+  const id = Number(sequence[0]?.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new Error('Unable to allocate an order identifier.');
+  }
 
-  const nextId = Math.max(101, (maxRow?.maxId ?? 100) + 1);
-  const orderNumber = formatOrderNumber(nextId);
+  const now = new Date().toISOString();
+  const orderNumber = formatOrderNumber(id);
   const items = normalizeOrderItems(input).map((item) => ({
     dimensions: item.dimensions.trim(),
     quantity: Math.round(item.quantity),
@@ -430,43 +435,43 @@ export function createOrder(input: OrderInput): Order {
   const total = calculateOrderTotalFromItems(items, isManualTotal, input.manualTotal);
   const advancePaid = Math.min(total, Math.max(0, Number(input.advancePaid) || 0));
   const remainingPayment = calculateRemainingPayment(total, advancePaid);
-  const status: OrderStatus = input.status ?? 'En attente';
 
-  db.prepare(`
-    INSERT INTO orders (
+  await query(
+    `INSERT INTO orders (
       id, order_number, client, phone, product, quantity, unit_price, items_json,
       total, is_manual_total, advance_paid, remaining_payment,
       status, notes, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(
-    nextId,
-    orderNumber,
-    input.client.trim(),
-    input.phone.trim(),
-    input.product,
-    totalQuantity,
-    summaryUnitPrice,
-    JSON.stringify(items),
-    total,
-    isManualTotal ? 1 : 0,
-    advancePaid,
-    remainingPayment,
-    status,
-    (input.notes ?? '').trim(),
-    now,
-    now,
+    ) VALUES (
+      $1, $2, $3, $4, $5, $6, $7, $8::jsonb,
+      $9, $10, $11, $12, $13, $14, $15, $16
+    )`,
+    [
+      id,
+      orderNumber,
+      input.client.trim(),
+      input.phone.trim(),
+      input.product,
+      totalQuantity,
+      summaryUnitPrice,
+      JSON.stringify(items),
+      total,
+      isManualTotal,
+      advancePaid,
+      remainingPayment,
+      input.status ?? 'En attente',
+      (input.notes ?? '').trim(),
+      now,
+      now,
+    ],
   );
 
-  const created = getOrderById(nextId);
-  if (!created) {
-    throw new Error('Impossible de relire la commande créée.');
-  }
+  const created = await getOrderById(id);
+  if (!created) throw new Error('Impossible de relire la commande créée.');
   return created;
 }
 
-export function updateOrder(id: number, input: OrderInput): Order | null {
-  const db = getDb();
-  const existing = getOrderById(id);
+export async function updateOrder(id: number, input: OrderInput): Promise<Order | null> {
+  const existing = await getOrderById(id);
   if (!existing) return null;
 
   const now = new Date().toISOString();
@@ -484,81 +489,87 @@ export function updateOrder(id: number, input: OrderInput): Order | null {
   const total = calculateOrderTotalFromItems(items, isManualTotal, input.manualTotal);
   const advancePaid = Math.min(total, Math.max(0, Number(input.advancePaid) || 0));
   const remainingPayment = calculateRemainingPayment(total, advancePaid);
-  const status: OrderStatus = input.status ?? existing.status;
 
-  db.prepare(`
-    UPDATE orders
-    SET client = ?,
-        phone = ?,
-        product = ?,
-        quantity = ?,
-        unit_price = ?,
-        items_json = ?,
-        total = ?,
-        is_manual_total = ?,
-        advance_paid = ?,
-        remaining_payment = ?,
-        status = ?,
-        notes = ?,
-        updated_at = ?
-    WHERE id = ?
-  `).run(
-    input.client.trim(),
-    input.phone.trim(),
-    input.product,
-    totalQuantity,
-    summaryUnitPrice,
-    JSON.stringify(items),
-    total,
-    isManualTotal ? 1 : 0,
-    advancePaid,
-    remainingPayment,
-    status,
-    (input.notes ?? '').trim(),
-    now,
-    id,
+  await query(
+    `UPDATE orders
+     SET client = $1, phone = $2, product = $3, quantity = $4, unit_price = $5,
+         items_json = $6::jsonb, total = $7, is_manual_total = $8,
+         advance_paid = $9, remaining_payment = $10, status = $11, notes = $12,
+         updated_at = $13
+     WHERE id = $14`,
+    [
+      input.client.trim(),
+      input.phone.trim(),
+      input.product,
+      totalQuantity,
+      summaryUnitPrice,
+      JSON.stringify(items),
+      total,
+      isManualTotal,
+      advancePaid,
+      remainingPayment,
+      input.status ?? existing.status,
+      (input.notes ?? '').trim(),
+      now,
+      id,
+    ],
   );
-
   return getOrderById(id);
 }
 
-export function updateOrderStatus(id: number, status: OrderStatus): Order | null {
-  const db = getDb();
-  const existing = getOrderById(id);
-  if (!existing) return null;
-
-  const now = new Date().toISOString();
-  db.prepare('UPDATE orders SET status = ?, updated_at = ? WHERE id = ?').run(
-    status,
-    now,
-    id,
+export async function updateOrderStatus(
+  id: number,
+  status: OrderStatus,
+): Promise<Order | null> {
+  const rows = await query<{ id: number }>(
+    'UPDATE orders SET status = $1, updated_at = $2 WHERE id = $3 RETURNING id',
+    [status, new Date().toISOString(), id],
   );
-
-  return getOrderById(id);
+  return rows.length > 0 ? getOrderById(id) : null;
 }
 
-export function deleteOrder(id: number): boolean {
-  const db = getDb();
-  const result = db.prepare('DELETE FROM orders WHERE id = ?').run(id);
-  return Number(result.changes) > 0;
+export async function deleteOrder(id: number): Promise<boolean> {
+  const rows = await query<{ id: number }>(
+    'DELETE FROM orders WHERE id = $1 RETURNING id',
+    [id],
+  );
+  return rows.length > 0;
 }
 
-export function resetDemoOrders(): Order[] {
-  const db = getDb();
-  db.exec('DELETE FROM orders;');
-  insertSeedRows(db);
+export async function resetDemoOrders(): Promise<Order[]> {
+  await getSql().transaction([
+    getSql()`DELETE FROM orders`,
+    ...getInitialSeedOrders().map((item) =>
+      getSql().query(
+        `INSERT INTO orders (
+          id, order_number, client, phone, product, quantity, unit_price, items_json,
+          total, is_manual_total, advance_paid, remaining_payment,
+          status, notes, created_at, updated_at
+        ) VALUES (
+          $1, $2, $3, $4, $5, $6, $7, $8::jsonb,
+          $9, $10, $11, $12, $13, $14, $15, $16
+        )`,
+        getSeedOrderParams(item),
+      ),
+    ),
+  ]);
+  await query(
+    `SELECT setval(
+      pg_get_serial_sequence('orders', 'id'),
+      GREATEST(COALESCE((SELECT MAX(id) FROM orders), 100), 100),
+      true
+    )`,
+  );
   return listOrders();
 }
 
-export function getBusinessSettings(): BusinessSettings {
-  const db = getDb();
-  const row = db
-    .prepare("SELECT value FROM app_settings WHERE key = 'business_settings'")
-    .get() as { value: string } | undefined;
-
-  if (!row) return DEFAULT_SETTINGS;
+export async function getBusinessSettings(): Promise<BusinessSettings> {
+  const rows = await query<{ value: string }>(
+    "SELECT value FROM app_settings WHERE key = 'business_settings'",
+  );
+  if (!rows[0]) return DEFAULT_SETTINGS;
   try {
-    const parsed = JSON.parse(row.value) as Partial<BusinessSettings>;
+    const parsed = JSON.parse(rows[0].value) as Partial<BusinessSettings>;
     return {
       ...DEFAULT_SETTINGS,
       ...parsed,
@@ -572,8 +583,9 @@ export function getBusinessSettings(): BusinessSettings {
   }
 }
 
-export function saveBusinessSettings(settings: BusinessSettings): BusinessSettings {
-  const db = getDb();
+export async function saveBusinessSettings(
+  settings: BusinessSettings,
+): Promise<BusinessSettings> {
   const clean: BusinessSettings = {
     companyName: settings.companyName.trim() || DEFAULT_SETTINGS.companyName,
     tagline: settings.tagline.trim() || DEFAULT_SETTINGS.tagline,
@@ -586,179 +598,123 @@ export function saveBusinessSettings(settings: BusinessSettings): BusinessSettin
       'Autre': Math.max(0, Number(settings.defaultPrices['Autre']) || 0),
     },
   };
-
-  db.prepare(
-    "INSERT INTO app_settings (key, value) VALUES ('business_settings', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-  ).run(JSON.stringify(clean));
-
+  await query(
+    `INSERT INTO app_settings (key, value) VALUES ('business_settings', $1)
+     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
+    [JSON.stringify(clean)],
+  );
   return clean;
 }
 
-interface UserRow {
-  id: number;
-  full_name: string;
-  email: string;
-  password_hash?: string;
-  role: string;
-  is_active: number;
-  created_at: string;
-  last_login_at: string | null;
+export async function countAdminUsers(): Promise<number> {
+  const rows = await query<{ count: string }>(
+    "SELECT COUNT(*) AS count FROM users WHERE role = 'Admin'",
+  );
+  return Number(rows[0]?.count ?? 0);
 }
 
-function mapRowToUser(row: UserRow): BackofficeUser {
-  return {
-    id: row.id,
-    fullName: row.full_name,
-    email: row.email,
-    role: row.role as UserRole,
-    isActive: Boolean(row.is_active),
-    createdAt: row.created_at,
-    lastLoginAt: row.last_login_at ?? null,
-  };
+export async function countActiveAdminUsers(): Promise<number> {
+  const rows = await query<{ count: string }>(
+    "SELECT COUNT(*) AS count FROM users WHERE role = 'Admin' AND is_active = true",
+  );
+  return Number(rows[0]?.count ?? 0);
 }
 
-export function countAdminUsers(): number {
-  const db = getDb();
-  const row = db
-    .prepare("SELECT COUNT(*) AS count FROM users WHERE role = 'Admin'")
-    .get() as { count: number };
-  return Number(row?.count ?? 0);
-}
-
-export function countActiveAdminUsers(): number {
-  const db = getDb();
-  const row = db
-    .prepare("SELECT COUNT(*) AS count FROM users WHERE role = 'Admin' AND is_active = 1")
-    .get() as { count: number };
-  return Number(row?.count ?? 0);
-}
-
-export function listUsers(): BackofficeUser[] {
-  const db = getDb();
-  const rows = db
-    .prepare(
-      'SELECT id, full_name, email, role, is_active, created_at, last_login_at FROM users ORDER BY id ASC',
-    )
-    .all() as unknown as UserRow[];
+export async function listUsers(): Promise<BackofficeUser[]> {
+  const rows = await query<UserRow>(
+    `SELECT id, full_name, email, role, is_active, created_at, last_login_at
+     FROM users ORDER BY id ASC`,
+  );
   return rows.map(mapRowToUser);
 }
 
-export function getUserById(id: number): BackofficeUser | null {
-  const db = getDb();
-  const row = db
-    .prepare(
-      'SELECT id, full_name, email, role, is_active, created_at, last_login_at FROM users WHERE id = ?',
-    )
-    .get(id) as unknown as UserRow | undefined;
-  return row ? mapRowToUser(row) : null;
+export async function getUserById(id: number): Promise<BackofficeUser | null> {
+  const rows = await query<UserRow>(
+    `SELECT id, full_name, email, role, is_active, created_at, last_login_at
+     FROM users WHERE id = $1`,
+    [id],
+  );
+  return rows[0] ? mapRowToUser(rows[0]) : null;
 }
 
-export function getUserByEmail(email: string): BackofficeUser | null {
-  const db = getDb();
-  const row = db
-    .prepare(
-      'SELECT id, full_name, email, role, is_active, created_at, last_login_at FROM users WHERE email = ?',
-    )
-    .get(normalizeEmail(email)) as unknown as UserRow | undefined;
-  return row ? mapRowToUser(row) : null;
+export async function getUserByEmail(email: string): Promise<BackofficeUser | null> {
+  const rows = await query<UserRow>(
+    `SELECT id, full_name, email, role, is_active, created_at, last_login_at
+     FROM users WHERE email = $1`,
+    [normalizeEmail(email)],
+  );
+  return rows[0] ? mapRowToUser(rows[0]) : null;
 }
 
-export function findUserForAuth(
+export async function findUserForAuth(
   email: string,
-): { user: BackofficeUser; passwordHash: string } | null {
-  const db = getDb();
-  const row = db
-    .prepare(
-      'SELECT id, full_name, email, password_hash, role, is_active, created_at, last_login_at FROM users WHERE email = ?',
-    )
-    .get(normalizeEmail(email)) as unknown as UserRow | undefined;
-  if (!row || !row.password_hash) return null;
-  return {
-    user: mapRowToUser(row),
-    passwordHash: row.password_hash,
-  };
+): Promise<{ user: BackofficeUser; passwordHash: string } | null> {
+  const rows = await query<UserRow>(
+    `SELECT id, full_name, email, password_hash, role, is_active, created_at, last_login_at
+     FROM users WHERE email = $1`,
+    [normalizeEmail(email)],
+  );
+  const row = rows[0];
+  if (!row?.password_hash) return null;
+  return { user: mapRowToUser(row), passwordHash: row.password_hash };
 }
 
-export function getFirstActiveAdmin(): BackofficeUser | null {
-  const db = getDb();
-  const row = db
-    .prepare(
-      "SELECT id, full_name, email, role, is_active, created_at, last_login_at FROM users WHERE role = 'Admin' AND is_active = 1 ORDER BY id ASC LIMIT 1",
-    )
-    .get() as unknown as UserRow | undefined;
-  return row ? mapRowToUser(row) : null;
+export async function getFirstActiveAdmin(): Promise<BackofficeUser | null> {
+  const rows = await query<UserRow>(
+    `SELECT id, full_name, email, role, is_active, created_at, last_login_at
+     FROM users WHERE role = 'Admin' AND is_active = true
+     ORDER BY id ASC LIMIT 1`,
+  );
+  return rows[0] ? mapRowToUser(rows[0]) : null;
 }
 
-export function claimInitialAdmin(input: {
+export async function claimInitialAdmin(input: {
   fullName: string;
   email: string;
   passwordHash: string;
-}): BackofficeUser | null {
-  const db = getDb();
+}): Promise<BackofficeUser | null> {
+  const sql = getSql();
   const now = new Date().toISOString();
   const email = normalizeEmail(input.email);
-
-  db.exec('BEGIN IMMEDIATE;');
-  try {
-    const adminRow = db
-      .prepare("SELECT COUNT(*) AS count FROM users WHERE role = 'Admin'")
-      .get() as { count: number };
-
-    if (Number(adminRow?.count ?? 0) > 0) {
-      db.exec('ROLLBACK;');
-      return null;
-    }
-
-    const result = db
-      .prepare(
-        `INSERT INTO users (full_name, email, password_hash, role, is_active, created_at, last_login_at)
-         VALUES (?, ?, ?, 'Admin', 1, ?, ?)`,
-      )
-      .run(input.fullName.trim(), email, input.passwordHash, now, now);
-
-    db.exec('COMMIT;');
-    return getUserById(Number(result.lastInsertRowid));
-  } catch (error) {
-    try {
-      db.exec('ROLLBACK;');
-    } catch {
-      // ignore rollback errors
-    }
-    throw error;
-  }
+  const results = await sql.transaction([
+    sql`SELECT pg_advisory_xact_lock(684321987)`,
+    sql.query(
+      `INSERT INTO users (full_name, email, password_hash, role, is_active, created_at, last_login_at)
+       SELECT $1, $2, $3, 'Admin', true, $4, $4
+       WHERE NOT EXISTS (SELECT 1 FROM users WHERE role = 'Admin')
+       RETURNING id, full_name, email, role, is_active, created_at, last_login_at`,
+      [input.fullName.trim(), email, input.passwordHash, now],
+    ),
+  ]);
+  const rows = results[1] as UserRow[];
+  return rows[0] ? mapRowToUser(rows[0]) : null;
 }
 
-export function createBackofficeUser(input: {
+export async function createBackofficeUser(input: {
   fullName: string;
   email: string;
   passwordHash: string;
   role: UserRole;
   isActive: boolean;
-}): BackofficeUser {
-  const db = getDb();
-  const now = new Date().toISOString();
-  const result = db
-    .prepare(
-      `INSERT INTO users (full_name, email, password_hash, role, is_active, created_at)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-    )
-    .run(
+}): Promise<BackofficeUser> {
+  const rows = await query<UserRow>(
+    `INSERT INTO users (full_name, email, password_hash, role, is_active, created_at)
+     VALUES ($1, $2, $3, $4, $5, $6)
+     RETURNING id, full_name, email, role, is_active, created_at, last_login_at`,
+    [
       input.fullName.trim(),
       normalizeEmail(input.email),
       input.passwordHash,
       input.role,
-      input.isActive ? 1 : 0,
-      now,
-    );
-
-  const created = getUserById(Number(result.lastInsertRowid));
-  if (!created) {
-    throw new Error("Impossible de relire l'utilisateur créé.");
-  }
-  return created;
+      input.isActive,
+      new Date().toISOString(),
+    ],
+  );
+  if (!rows[0]) throw new Error("Impossible de relire l'utilisateur créé.");
+  return mapRowToUser(rows[0]);
 }
 
-export function updateBackofficeUser(
+export async function updateBackofficeUser(
   id: number,
   input: {
     fullName: string;
@@ -767,61 +723,58 @@ export function updateBackofficeUser(
     role: UserRole;
     isActive: boolean;
   },
-): BackofficeUser | null {
-  const db = getDb();
-  const existing = getUserById(id);
-  if (!existing) return null;
-
-  const email = normalizeEmail(input.email);
-  if (input.passwordHash) {
-    db.prepare(
-      `UPDATE users
-       SET full_name = ?, email = ?, password_hash = ?, role = ?, is_active = ?
-       WHERE id = ?`,
-    ).run(
-      input.fullName.trim(),
-      email,
-      input.passwordHash,
-      input.role,
-      input.isActive ? 1 : 0,
-      id,
-    );
-  } else {
-    db.prepare(
-      `UPDATE users
-       SET full_name = ?, email = ?, role = ?, is_active = ?
-       WHERE id = ?`,
-    ).run(input.fullName.trim(), email, input.role, input.isActive ? 1 : 0, id);
-  }
-
-  return getUserById(id);
+): Promise<BackofficeUser | null> {
+  const rows = input.passwordHash
+    ? await query<{ id: number }>(
+        `UPDATE users
+         SET full_name = $1, email = $2, password_hash = $3, role = $4, is_active = $5
+         WHERE id = $6 RETURNING id`,
+        [
+          input.fullName.trim(),
+          normalizeEmail(input.email),
+          input.passwordHash,
+          input.role,
+          input.isActive,
+          id,
+        ],
+      )
+    : await query<{ id: number }>(
+        `UPDATE users
+         SET full_name = $1, email = $2, role = $3, is_active = $4
+         WHERE id = $5 RETURNING id`,
+        [
+          input.fullName.trim(),
+          normalizeEmail(input.email),
+          input.role,
+          input.isActive,
+          id,
+        ],
+      );
+  return rows.length > 0 ? getUserById(id) : null;
 }
 
-export function updateUserActiveStatus(
+export async function updateUserActiveStatus(
   id: number,
   isActive: boolean,
-): BackofficeUser | null {
-  const db = getDb();
-  const existing = getUserById(id);
-  if (!existing) return null;
-  db.prepare('UPDATE users SET is_active = ? WHERE id = ?').run(
-    isActive ? 1 : 0,
-    id,
+): Promise<BackofficeUser | null> {
+  const rows = await query<{ id: number }>(
+    'UPDATE users SET is_active = $1 WHERE id = $2 RETURNING id',
+    [isActive, id],
   );
-  return getUserById(id);
+  return rows.length > 0 ? getUserById(id) : null;
 }
 
-export function deleteBackofficeUser(id: number): boolean {
-  const db = getDb();
-  const result = db.prepare('DELETE FROM users WHERE id = ?').run(id);
-  return Number(result.changes) > 0;
+export async function deleteBackofficeUser(id: number): Promise<boolean> {
+  const rows = await query<{ id: number }>(
+    'DELETE FROM users WHERE id = $1 RETURNING id',
+    [id],
+  );
+  return rows.length > 0;
 }
 
-export function recordUserLogin(id: number): void {
-  const db = getDb();
-  db.prepare('UPDATE users SET last_login_at = ? WHERE id = ?').run(
+export async function recordUserLogin(id: number): Promise<void> {
+  await query('UPDATE users SET last_login_at = $1 WHERE id = $2', [
     new Date().toISOString(),
     id,
-  );
+  ]);
 }
-

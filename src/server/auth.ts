@@ -1,19 +1,31 @@
 import crypto from 'node:crypto';
 import type { Request } from 'express';
 import type { BackofficeUser, UserRole } from '../types/order.ts';
-import { getOrCreateSessionSecret } from './db.ts';
+import {
+  getOrCreateSessionSecret,
+  isSessionTokenRevoked,
+  persistRevokedSessionToken,
+} from './db.ts';
 
 export const SESSION_COOKIE_NAME = 'embalia_session';
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 const SESSION_TTL_SECONDS = Math.floor(SESSION_TTL_MS / 1000);
-const revokedTokens = new Map<string, number>();
+let signingKey: Buffer | null = null;
+
+export async function initializeAuth(): Promise<void> {
+  const configured = process.env['SESSION_SECRET'];
+  const secret =
+    configured && configured.length >= 16
+      ? configured
+      : await getOrCreateSessionSecret();
+  signingKey = crypto.createHash('sha256').update(secret).digest();
+}
 
 function getSigningKey(): Buffer {
-  const configured = process.env['SESSION_SECRET'];
-  if (configured && configured.length >= 16) {
-    return crypto.createHash('sha256').update(configured).digest();
+  if (!signingKey) {
+    throw new Error('Session authentication has not been initialized.');
   }
-  return crypto.createHash('sha256').update(getOrCreateSessionSecret()).digest();
+  return signingKey;
 }
 
 export function parseCookies(cookieHeader: string | undefined): Record<string, string> {
@@ -123,16 +135,9 @@ export function signSessionToken(user: BackofficeUser): string {
   return `${payloadB64}.${signature}`;
 }
 
-function pruneRevokedTokens() {
-  const now = Date.now();
-  for (const [jti, exp] of revokedTokens.entries()) {
-    if (exp <= now) revokedTokens.delete(jti);
-  }
-}
-
-export function verifySessionToken(
+export async function verifySessionToken(
   token: string,
-): { uid: number; role: UserRole; jti: string; exp: number } | null {
+): Promise<{ uid: number; role: UserRole; jti: string; exp: number } | null> {
   const parts = token.split('.');
   if (parts.length !== 2) return null;
   const [payloadB64, signatureB64] = parts;
@@ -147,34 +152,35 @@ export function verifySessionToken(
   if (expectedSig.length !== actualSig.length) return null;
   if (!crypto.timingSafeEqual(expectedSig, actualSig)) return null;
 
+  let parsed: SessionPayload;
   try {
-    const parsed = JSON.parse(
+    parsed = JSON.parse(
       Buffer.from(payloadB64, 'base64url').toString('utf8'),
     ) as SessionPayload;
-    if (
-      typeof parsed.uid !== 'number' ||
-      typeof parsed.exp !== 'number' ||
-      typeof parsed.jti !== 'string'
-    ) {
-      return null;
-    }
-    if (parsed.exp <= Date.now()) return null;
-    pruneRevokedTokens();
-    if (revokedTokens.has(parsed.jti)) return null;
-    return {
-      uid: parsed.uid,
-      role: parsed.role,
-      jti: parsed.jti,
-      exp: parsed.exp,
-    };
   } catch {
     return null;
   }
+
+  if (
+    typeof parsed.uid !== 'number' ||
+    typeof parsed.exp !== 'number' ||
+    typeof parsed.jti !== 'string'
+  ) {
+    return null;
+  }
+  if (parsed.exp <= Date.now()) return null;
+  if (await isSessionTokenRevoked(parsed.jti)) return null;
+  return {
+    uid: parsed.uid,
+    role: parsed.role,
+    jti: parsed.jti,
+    exp: parsed.exp,
+  };
 }
 
-export function revokeSessionToken(token: string): void {
-  const verified = verifySessionToken(token);
+export async function revokeSessionToken(token: string): Promise<void> {
+  const verified = await verifySessionToken(token);
   if (verified) {
-    revokedTokens.set(verified.jti, verified.exp);
+    await persistRevokedSessionToken(verified.jti, verified.exp);
   }
 }

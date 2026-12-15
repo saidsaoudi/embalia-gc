@@ -427,7 +427,7 @@ export function SettingsView({
     setErrorMsg(null);
     try {
       await onSaveSettings(form);
-      setSavedMsg('Paramètres enregistrés dans SQLite.');
+      setSavedMsg('Paramètres enregistrés dans la base de données.');
       window.setTimeout(() => setSavedMsg(null), 3500);
     } catch (err) {
       setErrorMsg(
@@ -598,11 +598,11 @@ export function SettingsView({
 
       <div className="rounded-2xl border border-[#EAE2D6] bg-white p-6 space-y-4">
         <h3 className="text-base font-bold text-[#231E19]">
-          Base de données SQLite
+          Base de données PostgreSQL
         </h3>
         <p className="text-sm text-[#6E6256]">
-          Toutes vos commandes et paramètres sont enregistrés localement dans la
-          base SQLite (<code className="text-xs">data/embalia.db</code>).
+          Vos commandes, comptes et paramètres sont enregistrés dans la base
+          Neon PostgreSQL configurée pour l'application.
         </p>
         <button
           type="button"
