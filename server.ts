@@ -699,10 +699,20 @@ async function configureApp() {
   }
 }
 
-export const appReady = configureApp();
+let appReady: Promise<void> | null = null;
+
+export function getAppReady(): Promise<void> {
+  if (!appReady) {
+    appReady = configureApp().catch((error: unknown) => {
+      appReady = null;
+      throw error;
+    });
+  }
+  return appReady;
+}
 
 if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
-  appReady.then(() => {
+  getAppReady().then(() => {
     const server = app.listen(PORT, '0.0.0.0', () => {
       console.log(`Embalia server running at http://0.0.0.0:${PORT}`);
     });
