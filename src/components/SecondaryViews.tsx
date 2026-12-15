@@ -174,7 +174,7 @@ export function DashboardOverview({
 }
 
 export function ClientsView({ orders }: { orders: Order[] }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [search, setSearch] = useState('');
   const clients = aggregateClients(orders).filter(
     (c) =>
@@ -192,7 +192,7 @@ export function ClientsView({ orders }: { orders: Order[] }) {
               {t('clients.title')} ({clients.length})
             </h2>
             <p className="text-xs text-[#7A6E61]">
-              Synthèse automatique basée sur l&apos;historique des commandes
+              {lang === 'ar' ? 'ملخص تلقائي مبني على سجل الطلبات' : "Synthèse automatique basée sur l'historique des commandes"}
             </p>
           </div>
         </div>
@@ -203,7 +203,7 @@ export function ClientsView({ orders }: { orders: Order[] }) {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filtrer les clients..."
+            placeholder={lang === 'ar' ? 'تصفية العملاء...' : 'Filtrer les clients...'}
             className="w-full rounded-xl border border-[#E6DDD0] bg-[#FAF8F5] py-2 pl-9 pr-3 text-sm focus:border-[#A57A3B] focus:bg-white focus:outline-none"
           />
         </div>
@@ -218,13 +218,13 @@ export function ClientsView({ orders }: { orders: Order[] }) {
           <table className="w-full border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-[#EDE5D9] text-xs font-semibold text-[#6E6256]">
-                <th className="py-3 pr-3">Client</th>
-                <th className="py-3 px-3">Téléphone</th>
-                <th className="py-3 px-3 text-right">Commandes</th>
-                <th className="py-3 px-3 text-right">Total achats</th>
-                <th className="py-3 px-3 text-right">Reste à payer</th>
-                <th className="py-3 px-3">Dernière commande</th>
-                <th className="py-3 pl-3 text-right">Contact</th>
+                <th className="py-3 pr-3">{lang === 'ar' ? 'العميل' : 'Client'}</th>
+                <th className="py-3 px-3">{lang === 'ar' ? 'الهاتف' : 'Téléphone'}</th>
+                <th className="py-3 px-3 text-right">{lang === 'ar' ? 'الطلبات' : 'Commandes'}</th>
+                <th className="py-3 px-3 text-right">{lang === 'ar' ? 'إجمالي المشتريات' : 'Total achats'}</th>
+                <th className="py-3 px-3 text-right">{lang === 'ar' ? 'المبلغ المتبقي' : 'Reste à payer'}</th>
+                <th className="py-3 px-3">{lang === 'ar' ? 'آخر طلب' : 'Dernière commande'}</th>
+                <th className="py-3 pl-3 text-right">{lang === 'ar' ? 'تواصل' : 'Contact'}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F2ECE2]">
@@ -330,7 +330,7 @@ export function ReportsView({
             {lang === 'ar' ? 'التقارير المالية والإنتاج' : 'Rapports financiers & production'}
           </h2>
           <p className="text-xs text-[#7A6E61]">
-            Analyse complète des ventes et créances en Dirhams (DH)
+            {lang === 'ar' ? 'تحليل شامل للمبيعات والمستحقات بالدرهم (DH)' : 'Analyse complète des ventes et créances en Dirhams (DH)'}
           </p>
         </div>
         <button
@@ -339,14 +339,14 @@ export function ReportsView({
           className="inline-flex items-center gap-2 rounded-xl bg-[#A57A3B] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#8E672F] cursor-pointer"
         >
           <Download className="h-4 w-4" />
-          <span>Exporter en CSV</span>
+          <span>{lang === 'ar' ? 'تصدير CSV' : 'Exporter en CSV'}</span>
         </button>
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <div className="rounded-2xl border border-[#EAE2D6] bg-white p-5">
           <span className="text-xs font-semibold text-[#7A6E61]">
-            Chiffre d&apos;affaires total
+            {lang === 'ar' ? 'إجمالي رقم المعاملات' : "Chiffre d'affaires total"}
           </span>
           <p className="mt-2 text-2xl font-bold text-[#231E19] tabular-nums">
             {formatCurrencyDH(stats.totalSales)}
@@ -354,7 +354,7 @@ export function ReportsView({
         </div>
         <div className="rounded-2xl border border-[#EAE2D6] bg-white p-5">
           <span className="text-xs font-semibold text-[#7A6E61]">
-            Total avances encaissées
+            {lang === 'ar' ? 'إجمالي التسبيقات المحصلة' : 'Total avances encaissées'}
           </span>
           <p className="mt-2 text-2xl font-bold text-[#247A4B] tabular-nums">
             {formatCurrencyDH(stats.totalAdvance)}
@@ -362,7 +362,7 @@ export function ReportsView({
         </div>
         <div className="rounded-2xl border border-[#EAE2D6] bg-white p-5">
           <span className="text-xs font-semibold text-[#7A6E61]">
-            Solde restant à percevoir
+            {lang === 'ar' ? 'الرصيد المتبقي للتحصيل' : 'Solde restant à percevoir'}
           </span>
           <p className="mt-2 text-2xl font-bold text-[#9E7234] tabular-nums">
             {formatCurrencyDH(stats.totalRemaining)}
@@ -416,7 +416,7 @@ export function SettingsView({
   onSaveSettings: (next: BusinessSettings) => Promise<void>;
   onResetDemo: () => Promise<void>;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [form, setForm] = useState<BusinessSettings>(settings);
   const [saving, setSaving] = useState(false);
   const [resetting, setResetting] = useState(false);
@@ -484,7 +484,7 @@ export function SettingsView({
             {t('settings.title')}
           </h2>
           <p className="text-xs text-[#7A6E61]">
-            Identité de la marque et tarifs unitaires suggérés par défaut
+            {lang === 'ar' ? 'هوية العلامة التجارية وأسعار الوحدة الافتراضية المقترحة' : 'Identité de la marque et tarifs unitaires suggérés par défaut'}
           </p>
         </div>
 
@@ -553,7 +553,7 @@ export function SettingsView({
 
         <div className="border-t border-[#F0E9DE] pt-4">
           <h3 className="mb-3 text-sm font-bold text-[#231E19]">
-            Prix unitaires par défaut (DH)
+            {lang === 'ar' ? 'أسعار الوحدة الافتراضية (DH)' : 'Prix unitaires par défaut (DH)'}
           </h3>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {PRODUCT_OPTIONS.map((product) => (
@@ -605,7 +605,7 @@ export function SettingsView({
 
       <div className="rounded-2xl border border-[#EAE2D6] bg-white p-6 space-y-4">
         <h3 className="text-base font-bold text-[#231E19]">
-          Base de données PostgreSQL
+          {lang === 'ar' ? 'قاعدة بيانات PostgreSQL' : 'Base de données PostgreSQL'}
         </h3>
         <p className="text-sm text-[#6E6256]">
           Vos commandes, comptes et paramètres sont enregistrés dans la base
@@ -621,7 +621,9 @@ export function SettingsView({
           <span>
             {resetting
               ? 'Restauration...'
-              : 'Restaurer les commandes de démonstration'}
+              : lang === 'ar'
+                ? 'استعادة الطلبات التجريبية'
+                : 'Restaurer les commandes de démonstration'}
           </span>
         </button>
       </div>

@@ -537,7 +537,7 @@ export default function App() {
                 </button>
 
                 {profileMenuOpen && (
-                  <div className="absolute right-0 z-30 mt-2 w-56 rounded-xl border border-[#E6DDD0] bg-white p-1.5 shadow-lg">
+                  <div className="absolute end-0 z-30 mt-2 w-56 rounded-xl border border-[#E6DDD0] bg-white p-1.5 shadow-lg">
                     <div className="border-b border-[#F2ECE2] px-3 py-2">
                       <p className="truncate text-xs font-bold text-[#231E19]">
                         {currentUser.fullName}
@@ -553,7 +553,7 @@ export default function App() {
                       onClick={() => setProfileMenuOpen(false)}
                       className="mt-1 flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm font-medium text-[#8A6229] hover:bg-[#F5EFE6]"
                     >
-                      <span>Voir le site web</span>
+                      <span>{lang === 'ar' ? 'زيارة الموقع' : 'Voir le site web'}</span>
                       <ExternalLink className="h-3.5 w-3.5" />
                     </a>
                     <button
@@ -564,7 +564,7 @@ export default function App() {
                       }}
                       className="block w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-[#3C332B] hover:bg-[#F5EFE6]"
                     >
-                      Utilisateurs backoffice
+                      {lang === 'ar' ? 'مستخدمو الإدارة' : 'Utilisateurs backoffice'}
                     </button>
                     <button
                       type="button"
@@ -574,14 +574,14 @@ export default function App() {
                       }}
                       className="block w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-[#3C332B] hover:bg-[#F5EFE6]"
                     >
-                      Paramètres atelier
+                      {lang === 'ar' ? 'إعدادات الورشة' : 'Paramètres atelier'}
                     </button>
                     <button
                       type="button"
                       onClick={() => void handleLogout()}
                       className="block w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-[#B93829] hover:bg-[#FCECE9]"
                     >
-                      Se déconnecter
+                      {lang === 'ar' ? 'تسجيل الخروج' : 'Se déconnecter'}
                     </button>
                   </div>
                 )}

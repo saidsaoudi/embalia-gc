@@ -55,7 +55,7 @@ export function Sidebar({
   tagline,
   onOpenSessionInfo,
 }: SidebarProps) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const handleNavClick = (section: NavSection) => {
     onSelectSection(section);
     onCloseMobile();
@@ -114,7 +114,7 @@ export function Sidebar({
         >
           <span className="flex items-center gap-2.5">
             <Globe className="h-4 w-4 shrink-0 text-[#9E7234]" />
-            <span>Voir le site web</span>
+            <span>{lang === 'ar' ? 'زيارة الموقع' : 'Voir le site web'}</span>
           </span>
           <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#9E7234]" />
         </a>
@@ -124,7 +124,7 @@ export function Sidebar({
           className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-[#5A4F43] transition-colors hover:bg-[#ECE3D5] hover:text-[#231E19]"
         >
           <LogOut className="h-4 w-4 shrink-0 text-[#7A6D5E]" />
-          <span>Se déconnecter</span>
+          <span>{t('nav.logout')}</span>
         </button>
       </div>
     </div>

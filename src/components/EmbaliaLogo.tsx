@@ -1,3 +1,5 @@
+import { useI18n } from '../i18n/I18nContext';
+
 export function EmbaliaBrandMark({
   companyName = 'Embalia',
   tagline = 'Packaging with style',
@@ -59,6 +61,7 @@ export function EmbaliaBrandMark({
 }
 
 export function BotanicalMottoCard() {
+  const { lang } = useI18n();
   return (
     <div className="relative overflow-hidden rounded-2xl bg-[#EAE0D0] px-4 py-5 text-left">
       <svg
@@ -124,11 +127,11 @@ export function BotanicalMottoCard() {
         />
       </svg>
       <p className="relative z-10 font-serif-brand text-[21px] italic font-semibold leading-[1.2] text-[#6B543A]">
-        Qualité
+        {lang === 'ar' ? 'الجودة' : 'Qualité'}
         <br />
-        Élégance
+        {lang === 'ar' ? 'الأناقة' : 'Élégance'}
         <br />
-        Confiance
+        {lang === 'ar' ? 'الثقة' : 'Confiance'}
       </p>
     </div>
   );

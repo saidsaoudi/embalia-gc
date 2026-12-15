@@ -52,7 +52,7 @@ export function UsersView({
   onToggleStatus,
   onDeleteUser,
 }: UsersViewProps) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<UserRole | 'Tous'>('Tous');
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -88,7 +88,7 @@ export function UsersView({
               {users.length}
             </div>
             <div className="text-xs font-medium text-[#6C6155]">
-              Utilisateurs backoffice
+              {lang === 'ar' ? 'مستخدمو الإدارة' : 'Utilisateurs backoffice'}
             </div>
           </div>
         </div>
@@ -102,7 +102,7 @@ export function UsersView({
               {adminCount}
             </div>
             <div className="text-xs font-medium text-[#6C6155]">
-              Administrateurs
+              {lang === 'ar' ? 'المديرون' : 'Administrateurs'}
             </div>
           </div>
         </div>
@@ -116,7 +116,7 @@ export function UsersView({
               {activeCount}
             </div>
             <div className="text-xs font-medium text-[#6C6155]">
-              Comptes actifs
+              {lang === 'ar' ? 'الحسابات النشطة' : 'Comptes actifs'}
             </div>
           </div>
         </div>
@@ -143,7 +143,7 @@ export function UsersView({
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#A57A3B] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#8E672F] cursor-pointer whitespace-nowrap"
             >
               <Plus className="h-4 w-4 stroke-[2.5]" />
-              <span>Nouvel utilisateur</span>
+              <span>{t('users.addUser')}</span>
             </button>
           )}
         </div>
@@ -156,7 +156,7 @@ export function UsersView({
               aria-label="Rechercher un utilisateur par nom ou email"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Rechercher par nom ou email..."
+              placeholder={lang === 'ar' ? 'ابحث بالاسم أو البريد الإلكتروني...' : 'Rechercher par nom ou email...'}
               className="w-full rounded-xl border border-[#E6DDD0] bg-[#FAF8F5] py-2.5 pl-10 pr-4 text-sm text-[#231E19] placeholder:text-[#9C9082] focus:border-[#A57A3B] focus:bg-white focus:outline-none"
             />
           </div>
@@ -167,7 +167,7 @@ export function UsersView({
             onChange={(e) => setRoleFilter(e.target.value as UserRole | 'Tous')}
             className="rounded-xl border border-[#E6DDD0] bg-[#FAF8F5] px-3.5 py-2.5 text-sm font-medium text-[#231E19] focus:border-[#A57A3B] focus:bg-white focus:outline-none sm:w-44"
           >
-            <option value="Tous">Tous les rôles</option>
+            <option value="Tous">{lang === 'ar' ? 'جميع الأدوار' : 'Tous les rôles'}</option>
             {USER_ROLES.map((r) => (
               <option key={r} value={r}>
                 {r}
@@ -201,13 +201,13 @@ export function UsersView({
               <table className="w-full border-collapse text-left text-sm">
                 <thead>
                   <tr className="border-b border-[#EDE5D9] text-xs font-semibold text-[#6E6256]">
-                    <th className="py-3 pr-3">Nom complet</th>
-                    <th className="py-3 px-3">Email</th>
-                    <th className="py-3 px-3">Rôle</th>
-                    <th className="py-3 px-3">Statut</th>
-                    <th className="py-3 px-3">Dernière connexion</th>
+                    <th className="py-3 pr-3">{lang === 'ar' ? 'الاسم الكامل' : 'Nom complet'}</th>
+                    <th className="py-3 px-3">{lang === 'ar' ? 'البريد الإلكتروني' : 'Email'}</th>
+                    <th className="py-3 px-3">{lang === 'ar' ? 'الدور' : 'Rôle'}</th>
+                    <th className="py-3 px-3">{lang === 'ar' ? 'الحالة' : 'Statut'}</th>
+                    <th className="py-3 px-3">{lang === 'ar' ? 'آخر اتصال' : 'Dernière connexion'}</th>
                     {canManageUsers && (
-                      <th className="py-3 pl-3 text-right">Actions</th>
+                      <th className="py-3 pl-3 text-right">{lang === 'ar' ? 'إجراءات' : 'Actions'}</th>
                     )}
                   </tr>
                 </thead>
