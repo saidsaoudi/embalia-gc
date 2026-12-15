@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { ORDER_STATUSES, type Order, type OrderStatus } from '../types/order';
+import { useI18n } from '../i18n/I18nContext';
 import {
   buildWhatsAppUrl,
   formatCurrencyDH,
@@ -57,6 +58,7 @@ export function OrdersTableCard({
   onDeleteOrder,
   onQuickStatusChange,
 }: OrdersTableCardProps) {
+  const { t } = useI18n();
   const totalFiltered = orders.length;
   const totalPages = Math.max(1, Math.ceil(totalFiltered / pageSize));
   const safePage = Math.min(currentPage, totalPages);
@@ -83,7 +85,7 @@ export function OrdersTableCard({
       className="flex flex-col rounded-2xl border border-[#EAE2D6] bg-white p-4 sm:p-5"
     >
       <h2 id="orders-list-heading" className="sr-only">
-        Liste des commandes
+        {t('orders.title')}
       </h2>
 
       {/* Barre de recherche et filtre statut */}
@@ -95,10 +97,10 @@ export function OrdersTableCard({
           />
           <input
             type="search"
-            aria-label="Rechercher par client ou téléphone"
+            aria-label={t('orders.searchPlaceholder')}
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Rechercher par client ou téléphone..."
+            placeholder={t('orders.searchPlaceholder')}
             className="w-full rounded-xl border border-[#E6DDD0] bg-[#FAF8F5] py-2.5 pl-10 pr-9 text-sm text-[#231E19] placeholder:text-[#9C9082] focus:border-[#A57A3B] focus:bg-white focus:outline-none"
           />
           {searchQuery && (
@@ -119,7 +121,7 @@ export function OrdersTableCard({
             aria-hidden="true"
           />
           <select
-            aria-label="Filtrer par statut"
+            aria-label={t('orders.filterStatus')}
             value={statusFilter}
             onChange={(e) =>
               onStatusFilterChange(e.target.value as OrderStatus | 'Tous')
@@ -179,16 +181,16 @@ export function OrdersTableCard({
               <thead>
                 <tr className="border-b border-[#EDE5D9] text-[12px] font-semibold text-[#6E6256]">
                   <th className="py-2.5 pr-1.5 whitespace-nowrap">#</th>
-                  <th className="py-2.5 px-1.5">Client</th>
+                  <th className="py-2.5 px-1.5">{t('orders.col.client')}</th>
                   <th className="py-2.5 px-1.5 whitespace-nowrap">Téléphone</th>
-                  <th className="py-2.5 px-1.5 whitespace-nowrap">Produit</th>
+                  <th className="py-2.5 px-1.5 whitespace-nowrap">{t('orders.col.products')}</th>
                   <th className="py-2.5 px-1.5 text-right whitespace-nowrap">
                     Qté
                   </th>
                   <th className="py-2.5 px-1.5 text-right whitespace-nowrap">
                     Total
                   </th>
-                  <th className="py-2.5 px-1.5 whitespace-nowrap">Statut</th>
+                  <th className="py-2.5 px-1.5 whitespace-nowrap">{t('orders.col.status')}</th>
                   <th className="py-2.5 px-1.5 whitespace-nowrap">Date</th>
                   <th className="py-2.5 pl-1.5 text-right whitespace-nowrap">
                     Actions
@@ -354,7 +356,7 @@ export function OrdersTableCard({
 
                   <div className="grid grid-cols-3 gap-2 border-t border-[#E8DFD1] pt-2.5 text-xs">
                     <div>
-                      <span className="block text-[#7A6E61]">Produit</span>
+                      <span className="block text-[#7A6E61]">{t('orders.col.products')}</span>
                       <span className="font-semibold text-[#231E19]">
                         {order.product}
                       </span>
@@ -371,7 +373,7 @@ export function OrdersTableCard({
                       </span>
                     </div>
                     <div className="text-right">
-                      <span className="block text-[#7A6E61]">Total</span>
+                      <span className="block text-[#7A6E61]">{t('orders.col.total')}</span>
                       <span className="font-bold text-[#231E19] tabular-nums">
                         {formatCurrencyDH(order.total)}
                       </span>

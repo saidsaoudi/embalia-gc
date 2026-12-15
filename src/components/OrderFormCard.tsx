@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { useI18n } from '../i18n/I18nContext';
 import {
   Check,
   MessageCircle,
@@ -59,6 +60,7 @@ export function OrderFormCard({
   onCreateOrder,
   isSubmitting,
 }: OrderFormCardProps) {
+  const { t } = useI18n();
   const [client, setClient] = useState('');
   const [phone, setPhone] = useState('');
   const [product, setProduct] = useState<OrderProduct>('Sac papier');
@@ -229,7 +231,7 @@ export function OrderFormCard({
           id="new-order-heading"
           className="text-[18px] font-bold tracking-tight text-[#231E19]"
         >
-          Nouvelle commande
+          {t('orderForm.newTitle')}
         </h2>
       </div>
 
@@ -267,7 +269,7 @@ export function OrderFormCard({
             className="mb-1.5 flex items-center gap-2 text-[13.5px] font-semibold text-[#3C332B]"
           >
             <Phone className="h-4 w-4 text-[#7D6E5D]" />
-            <span>Téléphone / WhatsApp</span>
+            <span>{t('orderForm.clientPhone')}</span>
           </label>
           <div className="relative flex items-center">
             <input
@@ -315,7 +317,7 @@ export function OrderFormCard({
             className="mb-1.5 flex items-center gap-2 text-[13.5px] font-semibold text-[#3C332B]"
           >
             <Package className="h-4 w-4 text-[#7D6E5D]" />
-            <span>Produit</span>
+            <span>{t('orderForm.product')}</span>
           </label>
           <select
             id="order-product"
@@ -434,7 +436,7 @@ export function OrderFormCard({
                         className="mb-1 flex items-center gap-1 text-[11.5px] font-semibold text-[#3C332B]"
                       >
                         <Tag className="h-3 w-3 text-[#7D6E5D] shrink-0" />
-                        <span className="truncate">Prix (DH)</span>
+                        <span className="truncate">{t('orderForm.unitPrice')}</span>
                       </label>
                       <input
                         id={priceInputId}
@@ -479,7 +481,7 @@ export function OrderFormCard({
               htmlFor="order-status"
               className="mb-1.5 block text-[13px] font-semibold text-[#3C332B]"
             >
-              Statut initial
+              {t('orderForm.status')}
             </label>
             <select
               id="order-status"
@@ -516,7 +518,7 @@ export function OrderFormCard({
         <div className="rounded-xl border border-[#EDE1CE] bg-[#FAF4EA] p-3.5 space-y-2">
           <div className="flex items-center justify-between gap-2 text-sm">
             <div className="flex items-center gap-2">
-              <span className="font-medium text-[#4A3F35]">Total commande</span>
+              <span className="font-medium text-[#4A3F35]">{t('orderForm.totalAmount')}</span>
               <button
                 type="button"
                 onClick={toggleManualTotal}
@@ -562,7 +564,7 @@ export function OrderFormCard({
               htmlFor="order-advance"
               className="font-medium text-[#4A3F35]"
             >
-              Avance payée (DH)
+              {t('orderForm.paidAmount')}
             </label>
             <div className="flex items-center gap-1.5">
               <input
@@ -593,7 +595,7 @@ export function OrderFormCard({
           <div className="border-t border-[#E6D8C3] pt-2.5 flex items-center justify-between">
             <span className="flex items-center gap-2 text-sm font-semibold text-[#3C332B]">
               <Wallet className="h-4 w-4 text-[#9E7234]" />
-              <span>Reste à payer</span>
+              <span>{t('orderForm.remainingAmount')}</span>
             </span>
             <span className="tabular-nums text-[20px] font-bold text-[#9E7234]">
               {formatCurrencyDH(remainingPayment)}

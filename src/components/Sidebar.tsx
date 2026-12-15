@@ -11,7 +11,6 @@ import {
   X,
 } from 'lucide-react';
 import { BotanicalMottoCard, EmbaliaBrandMark } from './EmbaliaLogo';
-import { LanguageSwitcher } from './LanguageSwitcher';
 import { useI18n } from '../i18n/I18nContext';
 import type { TranslationKey } from '../i18n/translations';
 
@@ -106,7 +105,6 @@ export function Sidebar({
       </div>
 
       <div className="mt-6 space-y-2.5">
-        <LanguageSwitcher className="w-full justify-center" />
         <BotanicalMottoCard />
         <a
           href="https://embalia.vercel.app/"
