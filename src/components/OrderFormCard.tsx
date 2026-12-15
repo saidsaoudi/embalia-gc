@@ -628,7 +628,7 @@ export function OrderFormCard({
         >
           <Check className="h-4 w-4 stroke-[2.5]" />
           <span>
-            {isSubmitting ? 'Enregistrement...' : 'Enregistrer la commande'}
+            {isSubmitting ? t('common.loading') : t('orderForm.submitCreate')}
           </span>
         </button>
       </form>

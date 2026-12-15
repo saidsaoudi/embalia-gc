@@ -37,6 +37,7 @@ export function DashboardOverview({
   onGoToOrders: () => void;
   onViewOrder: (order: Order) => void;
 }) {
+  const { lang } = useI18n();
   const collectionRate =
     stats.totalSales > 0
       ? Math.round((stats.totalAdvance / stats.totalSales) * 100)
@@ -56,7 +57,7 @@ export function DashboardOverview({
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <div className="rounded-2xl border border-[#EAE2D6] bg-white p-6">
           <h2 className="text-base font-bold text-[#231E19]">
-            Suivi des encaissements
+            {lang === 'ar' ? 'متابعة التحصيلات' : 'Suivi des encaissements'}
           </h2>
           <p className="mt-1 text-xs text-[#7A6E61]">
             Avances reçues par rapport au chiffre d&apos;affaires total
@@ -123,7 +124,7 @@ export function DashboardOverview({
       <div className="rounded-2xl border border-[#EAE2D6] bg-white p-6">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="text-base font-bold text-[#231E19]">
-            Dernières commandes enregistrées
+            {lang === 'ar' ? 'آخر الطلبات المسجلة' : 'Dernières commandes enregistrées'}
           </h2>
           <button
             type="button"
@@ -369,7 +370,7 @@ export function ReportsView({
 
       <div className="rounded-2xl border border-[#EAE2D6] bg-white p-6">
         <h3 className="mb-4 text-base font-bold text-[#231E19]">
-          Répartition des ventes par produit
+          {lang === 'ar' ? 'توزيع المبيعات حسب المنتج' : 'Répartition des ventes par produit'}
         </h3>
         <div className="space-y-3">
           {PRODUCT_OPTIONS.map((product) => {
@@ -596,7 +597,7 @@ export function SettingsView({
           className="inline-flex items-center gap-2 rounded-xl bg-[#A57A3B] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#8E672F] disabled:opacity-65 cursor-pointer"
         >
           <Check className="h-4 w-4" />
-          <span>{saving ? 'Enregistrement...' : 'Enregistrer les paramètres'}</span>
+          <span>{saving ? t('common.loading') : t('common.save')}</span>
         </button>
       </form>
 
