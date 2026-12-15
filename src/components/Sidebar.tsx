@@ -38,7 +38,7 @@ const NAV_ITEMS: Array<{
   fallbackLabel: string;
   icon: typeof Home;
 }> = [
-  { id: 'dashboard', labelKey: 'nav.orders', fallbackLabel: 'Dashboard', icon: Home },
+  { id: 'dashboard', labelKey: 'nav.dashboard', fallbackLabel: 'Dashboard', icon: Home },
   { id: 'commandes', labelKey: 'nav.orders', fallbackLabel: 'Commandes', icon: ShoppingBag },
   { id: 'clients', labelKey: 'nav.clients', fallbackLabel: 'Clients', icon: Users },
   { id: 'utilisateurs', labelKey: 'nav.users', fallbackLabel: 'Utilisateurs', icon: UserCog },
@@ -97,7 +97,7 @@ export function Sidebar({
                     isActive ? 'text-[#9E7234]' : 'text-[#5C5145]'
                   }`}
                 />
-                <span>{item.id === 'dashboard' ? 'Dashboard' : t(item.labelKey)}</span>
+                <span>{t(item.labelKey)}</span>
               </button>
             );
           })}

@@ -20,9 +20,10 @@ export const translations = {
     'common.arabic': 'العربية',
 
     // Navigation / Sidebar
+    'nav.dashboard': 'Tableau de bord',
     'nav.orders': 'Commandes',
     'nav.clients': 'Clients',
-    'nav.stats': 'Statistiques',
+    'nav.stats': 'Rapports',
     'nav.users': 'Utilisateurs',
     'nav.settings': 'Paramètres',
     'nav.logout': 'Déconnexion',
@@ -126,10 +127,11 @@ export const translations = {
     'common.arabic': 'العربية',
 
     // Navigation / Sidebar
+    'nav.dashboard': 'لوحة القيادة',
     'nav.orders': 'الطلبات',
-    'nav.clients': 'العملاء',
-    'nav.stats': 'الإحصائيات',
-    'nav.users': 'المستخدمون',
+    'nav.clients': 'دليل العملاء',
+    'nav.stats': 'التقارير والمبيعات',
+    'nav.users': 'مستخدمو الإدارة',
     'nav.settings': 'الإعدادات',
     'nav.logout': 'تسجيل الخروج',
     'nav.openMenu': 'فتح القائمة',

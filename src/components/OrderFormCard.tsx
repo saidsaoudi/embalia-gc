@@ -550,7 +550,7 @@ export function OrderFormCard({
                 <span className="text-xs font-bold text-[#5C4E41]">DH</span>
               </div>
             ) : (
-              <span className="tabular-nums text-[15px] font-bold text-[#231E19]">
+              <span dir="ltr" className="tabular-nums text-[15px] font-bold text-[#231E19]">
                 {formatCurrencyDH(effectiveTotal)}
               </span>
             )}
@@ -597,7 +597,7 @@ export function OrderFormCard({
               <Wallet className="h-4 w-4 text-[#9E7234]" />
               <span>{t('orderForm.remainingAmount')}</span>
             </span>
-            <span className="tabular-nums text-[20px] font-bold text-[#9E7234]">
+            <span dir="ltr" className="tabular-nums text-[20px] font-bold text-[#9E7234]">
               {formatCurrencyDH(remainingPayment)}
             </span>
           </div>
