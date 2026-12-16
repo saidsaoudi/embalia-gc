@@ -49,8 +49,8 @@ export const translations = {
 
     // KPI Strip
     'kpi.totalOrders': 'Total commandes',
-    'kpi.inProgress': 'En cours',
-    'kpi.delivered': 'Livrées',
+    'kpi.inProgress': 'En production',
+    'kpi.delivered': 'Terminée',
     'kpi.revenue': 'Chiffre d’affaires',
     'kpi.pendingAmount': 'Reste à encaisser',
 
