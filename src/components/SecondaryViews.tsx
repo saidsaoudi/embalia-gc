@@ -345,12 +345,12 @@ export function ExpeditionView({
           <table className="w-full border-collapse text-start text-sm">
             <thead>
               <tr className="border-b border-[#EFE7DA] text-[12px] font-semibold text-[#7A6E61]">
-                <th className="py-3 px-2">#</th>
-                <th className="py-3 px-2">{lang === 'ar' ? 'العميل' : 'Client'}</th>
-                <th className="py-3 px-2">{lang === 'ar' ? 'الهاتف' : 'Téléphone'}</th>
-                <th className="py-3 px-2">{lang === 'ar' ? 'المنتج' : 'Produit'}</th>
+                <th className="py-3 px-2 text-start">#</th>
+                <th className="py-3 px-2 text-start">{lang === 'ar' ? 'العميل' : 'Client'}</th>
+                <th className="py-3 px-2 text-start">{lang === 'ar' ? 'الهاتف' : 'Téléphone'}</th>
+                <th className="py-3 px-2 text-start">{lang === 'ar' ? 'المنتج' : 'Produit'}</th>
                 <th className="py-3 px-2 text-end">{lang === 'ar' ? 'المبلغ' : 'Total'}</th>
-                <th className="py-3 px-2">{lang === 'ar' ? 'حالة الشحن' : 'Expédition'}</th>
+                <th className="py-3 px-2 text-start">{lang === 'ar' ? 'حالة الشحن' : 'Expédition'}</th>
                 <th className="py-3 px-2 text-center">{lang === 'ar' ? 'الفاتورة' : 'Facture'}</th>
               </tr>
             </thead>
@@ -489,8 +489,8 @@ export function ExpeditionView({
               <table className="w-full text-start text-sm">
                 <thead>
                   <tr className="border-b border-[#EFE7DA] text-xs text-[#7A6E61]">
-                    <th className="py-2">{lang === 'ar' ? 'المنتج' : 'Produit'}</th>
-                    <th className="py-2">{lang === 'ar' ? 'الكمية' : 'Qté'}</th>
+                    <th className="py-2 text-start">{lang === 'ar' ? 'المنتج' : 'Produit'}</th>
+                    <th className="py-2 text-start">{lang === 'ar' ? 'الكمية' : 'Qté'}</th>
                     <th className="py-2 text-end">{lang === 'ar' ? 'المجموع' : 'Total'}</th>
                   </tr>
                 </thead>
