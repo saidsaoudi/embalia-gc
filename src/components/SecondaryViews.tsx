@@ -284,7 +284,52 @@ export function ExpeditionView({
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="space-y-2.5 sm:hidden">
+          {filtered.map((order) => {
+            const exp = order.expeditionStatus || 'Pending';
+            return (
+              <div
+                key={order.id}
+                className="rounded-2xl border border-[#EFE7DA] bg-[#FCF9F4] p-3.5 space-y-2.5"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <p className="font-mono text-xs text-[#7A6E61]">{order.orderNumber}</p>
+                    <p className="font-bold text-[#231E19]">{order.client}</p>
+                    <p className="text-xs text-[#5C5145]">{order.phone} · {order.product}</p>
+                  </div>
+                  <span className="font-bold text-sm text-[#231E19] tabular-nums">
+                    {formatCurrencyDH(order.total)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#EFE7DA]">
+                  <select
+                    value={exp}
+                    onChange={(e) =>
+                      void onExpeditionChange(order.id, e.target.value as ExpeditionStatus)
+                    }
+                    className={`rounded-lg border px-2 py-1 text-xs font-semibold focus:outline-none cursor-pointer ${badgeStyles[exp]}`}
+                  >
+                    {EXPEDITION_STATUSES.map((s) => (
+                      <option key={s} value={s} className="bg-white text-[#231E19]">
+                        {s}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => setInvoiceOrder(order)}
+                    className="rounded-lg border border-[#DFD2BD] bg-white px-3 py-1 text-xs font-semibold text-[#8A6229] hover:bg-[#F3E9D8]"
+                  >
+                    {lang === 'ar' ? 'الفاتورة' : 'Facture'}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="hidden overflow-x-auto sm:block">
           <table className="w-full border-collapse text-start text-sm">
             <thead>
               <tr className="border-b border-[#EFE7DA] text-[12px] font-semibold text-[#7A6E61]">
@@ -303,7 +348,7 @@ export function ExpeditionView({
                 return (
                   <tr key={order.id} className="hover:bg-[#FCF9F4]">
                     <td className="py-3 px-2 font-mono text-xs text-[#7A6E61]">
-                      #{order.orderNumber}
+                      {order.orderNumber}
                     </td>
                     <td className="py-3 px-2 font-semibold text-[#231E19]">{order.client}</td>
                     <td className="py-3 px-2 tabular-nums text-[#5C5145]">{order.phone}</td>

@@ -606,6 +606,10 @@ export async function saveBusinessSettings(
     tagline: settings.tagline.trim() || DEFAULT_SETTINGS.tagline,
     city: settings.city.trim() || DEFAULT_SETTINGS.city,
     phone: settings.phone.trim() || DEFAULT_SETTINGS.phone,
+    instagram: (settings.instagram ?? '').trim(),
+    facebook: (settings.facebook ?? '').trim(),
+    tiktok: (settings.tiktok ?? '').trim(),
+    logoUrl: settings.logoUrl ?? '',
     defaultPrices: {
       'Sachets notice': Math.max(0, Number(settings.defaultPrices['Sachets notice']) || 0),
       'Sachets E-Commerce': Math.max(0, Number(settings.defaultPrices['Sachets E-Commerce']) || 0),
