@@ -22,6 +22,7 @@ import { UsersView } from './components/UsersView';
 import type {
   BackofficeUser,
   BusinessSettings,
+  ExpeditionStatus,
   Order,
   OrderInput,
   OrderStatus,
@@ -363,6 +364,24 @@ export default function App() {
     if (viewingOrder?.id === id) setViewingOrder(null);
   };
 
+  const handleQuickExpeditionChange = async (
+    id: number,
+    expeditionStatus: ExpeditionStatus,
+  ) => {
+    const res = await authFetch(`/api/orders/${id}/expedition`, {
+      method: 'PATCH',
+      body: JSON.stringify({ expeditionStatus }),
+    });
+    const data = (await res.json()) as { order?: Order; error?: string };
+    if (!res.ok || !data.order) {
+      throw new Error(
+        data.error ?? "Impossible de changer le statut d'expédition.",
+      );
+    }
+    setOrders((prev) => prev.map((o) => (o.id === id ? data.order! : o)));
+    if (viewingOrder?.id === id) setViewingOrder(data.order);
+  };
+
   const handleSaveSettings = async (next: BusinessSettings) => {
     const res = await authFetch('/api/settings', {
       method: 'PUT',
@@ -643,6 +662,7 @@ export default function App() {
                 onEditOrder={setEditingOrder}
                 onDeleteOrder={setDeletingOrder}
                 onQuickStatusChange={handleQuickStatusChange}
+                onQuickExpeditionChange={handleQuickExpeditionChange}
               />
             </div>
           )}

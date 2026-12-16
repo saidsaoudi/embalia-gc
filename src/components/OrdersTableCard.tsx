@@ -9,7 +9,13 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { ORDER_STATUSES, type Order, type OrderStatus } from '../types/order';
+import {
+  EXPEDITION_STATUSES,
+  ORDER_STATUSES,
+  type ExpeditionStatus,
+  type Order,
+  type OrderStatus,
+} from '../types/order';
 import { useI18n } from '../i18n/I18nContext';
 import {
   buildWhatsAppUrl,
@@ -34,7 +40,17 @@ interface OrdersTableCardProps {
   onEditOrder: (order: Order) => void;
   onDeleteOrder: (order: Order) => void;
   onQuickStatusChange: (orderId: number, nextStatus: OrderStatus) => Promise<void>;
+  onQuickExpeditionChange: (
+    orderId: number,
+    nextStatus: ExpeditionStatus,
+  ) => Promise<void>;
 }
+
+const EXPEDITION_SELECT_STYLES: Record<ExpeditionStatus, string> = {
+  Pending: 'bg-[#FDF4DE] text-[#8F5B00] border-[#F0DCB0]',
+  Delivered: 'bg-[#E6F4EC] text-[#1D6B41] border-[#BFE2CD]',
+  Returned: 'bg-[#FDECEB] text-[#A93529] border-[#F2C2BE]',
+};
 
 const STATUS_SELECT_STYLES: Record<OrderStatus, string> = {
   'En attente': 'bg-[#FDF4DE] text-[#8F5B00] border-[#F0DCB0]',
@@ -57,6 +73,7 @@ export function OrdersTableCard({
   onEditOrder,
   onDeleteOrder,
   onQuickStatusChange,
+  onQuickExpeditionChange,
 }: OrdersTableCardProps) {
   const { t, lang } = useI18n();
   const totalFiltered = orders.length;
@@ -191,6 +208,9 @@ export function OrdersTableCard({
                     Total
                   </th>
                   <th className="py-2.5 px-1.5 whitespace-nowrap">{t('orders.col.status')}</th>
+                  <th className="py-2.5 px-1.5 whitespace-nowrap">
+                    {lang === 'ar' ? 'الشحن' : 'Expédition'}
+                  </th>
                   <th className="py-2.5 px-1.5 whitespace-nowrap">Date</th>
                   <th className="py-2.5 pl-1.5 text-right whitespace-nowrap">
                     Actions
@@ -250,6 +270,33 @@ export function OrdersTableCard({
                         {ORDER_STATUSES.map((st) => (
                           <option key={st} value={st} className="bg-white text-[#231E19]">
                             {st}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    <td className="py-3 px-1.5 whitespace-nowrap">
+                      <select
+                        aria-label={`Expédition de la commande ${order.orderNumber}`}
+                        value={order.expeditionStatus || 'Pending'}
+                        onChange={(e) =>
+                          onQuickExpeditionChange(
+                            order.id,
+                            e.target.value as ExpeditionStatus,
+                          )
+                        }
+                        className={`rounded-lg border px-2 py-1 text-[11.5px] font-semibold focus:outline-none cursor-pointer ${
+                          EXPEDITION_SELECT_STYLES[order.expeditionStatus || 'Pending']
+                        }`}
+                      >
+                        {EXPEDITION_STATUSES.map((s) => (
+                          <option key={s} value={s} className="bg-white text-[#231E19]">
+                            {lang === 'ar'
+                              ? s === 'Delivered'
+                                ? 'تم التسليم'
+                                : s === 'Returned'
+                                  ? 'مرتجع'
+                                  : 'قيد الانتظار'
+                              : s}
                           </option>
                         ))}
                       </select>

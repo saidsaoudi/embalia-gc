@@ -286,7 +286,9 @@ export function computeDashboardStats(orders: Order[]): DashboardStats {
     else if (order.status === 'En production') productionCount += 1;
     else if (order.status === 'Terminée') completedCount += 1;
 
-    totalSales += order.total;
+    if (order.expeditionStatus === 'Delivered') {
+      totalSales += order.total;
+    }
     totalAdvance += order.advancePaid;
     totalRemaining += order.remainingPayment;
   }

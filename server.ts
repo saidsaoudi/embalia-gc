@@ -43,6 +43,7 @@ import {
   updateBackofficeUser,
   updateOrder,
   updateOrderStatus,
+  updateOrderExpeditionStatus,
   updateUserActiveStatus,
 } from './src/server/db.ts';
 import type {
@@ -611,6 +612,34 @@ async function configureApp() {
     } catch (error) {
       console.error('Failed to update status:', error);
       res.status(500).json({ error: 'Impossible de changer le statut.' });
+    }
+  }));
+
+  app.patch('/api/orders/:id/expedition', requireAuth, asyncRoute(async (req, res) => {
+    const id = Number(req.params.id);
+    const expeditionStatus = String(req.body?.expeditionStatus ?? '');
+    if (!Number.isInteger(id) || id <= 0) {
+      res.status(400).json({ error: 'Identifiant de commande invalide.' });
+      return;
+    }
+    if (!['Pending', 'Delivered', 'Returned'].includes(expeditionStatus)) {
+      res.status(400).json({ error: "Statut d'expédition invalide." });
+      return;
+    }
+
+    try {
+      const updated = await updateOrderExpeditionStatus(
+        id,
+        expeditionStatus as 'Pending' | 'Delivered' | 'Returned',
+      );
+      if (!updated) {
+        res.status(404).json({ error: 'Commande introuvable.' });
+        return;
+      }
+      res.json({ order: updated });
+    } catch (error) {
+      console.error('Failed to update expedition status:', error);
+      res.status(500).json({ error: "Impossible de changer le statut d'expédition." });
     }
   }));
 

@@ -15,6 +15,14 @@ export const ORDER_STATUSES = [
 
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
+export const EXPEDITION_STATUSES = [
+  'Pending',
+  'Delivered',
+  'Returned',
+] as const;
+
+export type ExpeditionStatus = (typeof EXPEDITION_STATUSES)[number];
+
 export interface OrderItem {
   dimensions: string;
   quantity: number;
@@ -35,6 +43,7 @@ export interface Order {
   advancePaid: number;
   remainingPayment: number;
   status: OrderStatus;
+  expeditionStatus: ExpeditionStatus;
   notes: string;
   createdAt: string;
   updatedAt: string;
@@ -51,6 +60,7 @@ export interface OrderInput {
   manualTotal?: number;
   advancePaid: number;
   status?: OrderStatus;
+  expeditionStatus?: ExpeditionStatus;
   notes?: string;
 }
 

@@ -377,7 +377,9 @@ export function ReportsView({
         <div className="space-y-3">
           {PRODUCT_OPTIONS.map((product) => {
             const productOrders = orders.filter((o) => o.product === product);
-            const total = productOrders.reduce((s, o) => s + o.total, 0);
+            const total = productOrders
+              .filter((o) => o.expeditionStatus === 'Delivered')
+              .reduce((s, o) => s + o.total, 0);
             const share =
               stats.totalSales > 0
                 ? Math.round((total / stats.totalSales) * 100)
