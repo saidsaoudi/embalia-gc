@@ -59,31 +59,31 @@ export function DashboardOverview({
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <div className="rounded-2xl border border-[#EAE2D6] bg-white p-6">
           <h2 className="text-base font-bold text-[#231E19]">
-            {lang === 'ar' ? 'متابعة التحصيلات' : 'Suivi des encaissements'}
+            {lang === 'ar' ? 'تتبع التسليم' : 'Suivez les livraisons'}
           </h2>
           <p className="mt-1 text-xs text-[#7A6E61]">
             {lang === 'ar'
-              ? 'التسبيقات المستلمة مقارنة بإجمالي رقم المعاملات'
-              : "Avances reçues par rapport au chiffre d'affaires total"}
+              ? 'حالة الشحن الحالية (Delivered, Pending, Returned)'
+              : 'Répartition des commandes (Delivered, Pending, Returned)'}
           </p>
 
-          <div className="mt-5 space-y-3">
-            <div className="flex items-baseline justify-between">
-              <span className="text-sm text-[#5C5145]">{lang === 'ar' ? 'المحصّل' : 'Encaissé'}</span>
-              <span className="text-lg font-bold text-[#247A4B] tabular-nums">
-                {formatCurrencyDH(stats.totalAdvance)}
+          <div className="mt-5 grid grid-cols-3 gap-2.5 text-xs">
+            <div className="rounded-xl border border-[#CFEAD9] bg-[#EAF5EE] p-3">
+              <span className="block font-medium text-[#247A4B]">Delivered</span>
+              <span className="mt-1 block text-lg font-bold text-[#1D6B41] tabular-nums">
+                {formatInteger(orders.filter((o) => o.expeditionStatus === 'Delivered').length)}
               </span>
             </div>
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#EFE7DA]">
-              <div
-                className="h-full rounded-full bg-[#A57A3B] transition-all"
-                style={{ width: `${Math.min(100, collectionRate)}%` }}
-              />
+            <div className="rounded-xl border border-[#F0DCB0] bg-[#FDF4DE] p-3">
+              <span className="block font-medium text-[#8F5B00]">Pending</span>
+              <span className="mt-1 block text-lg font-bold text-[#8F5B00] tabular-nums">
+                {formatInteger(orders.filter((o) => (o.expeditionStatus || 'Pending') === 'Pending').length)}
+              </span>
             </div>
-            <div className="flex items-baseline justify-between text-sm">
-              <span className="text-[#5C5145]">{lang === 'ar' ? 'المتبقي للتحصيل' : 'Reste à encaisser'}</span>
-              <span className="font-bold text-[#9E7234] tabular-nums">
-                {formatCurrencyDH(stats.totalRemaining)}
+            <div className="rounded-xl border border-[#F2C2BE] bg-[#FDECEB] p-3">
+              <span className="block font-medium text-[#A93529]">Returned</span>
+              <span className="mt-1 block text-lg font-bold text-[#A93529] tabular-nums">
+                {formatInteger(orders.filter((o) => o.expeditionStatus === 'Returned').length)}
               </span>
             </div>
           </div>
@@ -187,6 +187,8 @@ export function ExpeditionView({
   const { lang } = useI18n();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<ExpeditionStatus | 'Tous'>('Tous');
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 5;
   const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
 
   const deliveredCount = orders.filter((o) => o.expeditionStatus === 'Delivered').length;
@@ -207,6 +209,10 @@ export function ExpeditionView({
       o.orderNumber.toLowerCase().includes(q)
     );
   });
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginated = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   const badgeStyles: Record<ExpeditionStatus, string> = {
     Pending: 'bg-[#FDF4DE] text-[#8F5B00] border-[#F0DCB0]',
@@ -261,7 +267,10 @@ export function ExpeditionView({
           <div className="flex flex-wrap items-center gap-2">
             <select
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as ExpeditionStatus | 'Tous')}
+              onChange={(e) => {
+                setStatusFilter(e.target.value as ExpeditionStatus | 'Tous');
+                setCurrentPage(1);
+              }}
               className="rounded-xl border border-[#E6DDD0] bg-[#FAF8F5] px-3 py-2 text-sm text-[#231E19] focus:border-[#A57A3B] focus:outline-none"
             >
               <option value="Tous">{lang === 'ar' ? 'الكل' : 'Tous'}</option>
@@ -276,7 +285,10 @@ export function ExpeditionView({
               <input
                 type="search"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setCurrentPage(1);
+                }}
                 placeholder={lang === 'ar' ? 'ابحث...' : 'Rechercher...'}
                 className="w-full rounded-xl border border-[#E6DDD0] bg-[#FAF8F5] py-2 ps-9 pe-3 text-sm text-[#231E19] focus:border-[#A57A3B] focus:bg-white focus:outline-none"
               />
@@ -285,7 +297,7 @@ export function ExpeditionView({
         </div>
 
         <div className="space-y-2.5 sm:hidden">
-          {filtered.map((order) => {
+          {paginated.map((order) => {
             const exp = order.expeditionStatus || 'Pending';
             return (
               <div
@@ -343,7 +355,7 @@ export function ExpeditionView({
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F3ECE1]">
-              {filtered.map((order) => {
+              {paginated.map((order) => {
                 const exp = order.expeditionStatus || 'Pending';
                 return (
                   <tr key={order.id} className="hover:bg-[#FCF9F4]">
@@ -386,6 +398,34 @@ export function ExpeditionView({
             </tbody>
           </table>
         </div>
+
+        {totalPages > 1 && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#EFE7DA] pt-3 text-xs text-[#6E6256]">
+            <span>
+              {lang === 'ar'
+                ? `صفحة ${safePage} من ${totalPages} (${filtered.length} طلب)`
+                : `Page ${safePage} sur ${totalPages} (${filtered.length} commandes)`}
+            </span>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                disabled={safePage <= 1}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                className="rounded-lg border border-[#E6DDD0] bg-white px-2.5 py-1 font-medium text-[#231E19] hover:bg-[#FAF8F5] disabled:opacity-45"
+              >
+                {lang === 'ar' ? 'السابق' : 'Précédent'}
+              </button>
+              <button
+                type="button"
+                disabled={safePage >= totalPages}
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                className="rounded-lg border border-[#E6DDD0] bg-white px-2.5 py-1 font-medium text-[#231E19] hover:bg-[#FAF8F5] disabled:opacity-45"
+              >
+                {lang === 'ar' ? 'التالي' : 'Suivant'}
+              </button>
+            </div>
+          </div>
+        )}
       </section>
 
       {invoiceOrder && (
