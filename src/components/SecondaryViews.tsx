@@ -177,16 +177,22 @@ export function DashboardOverview({
 
 export function ExpeditionView({
   orders,
+  settings,
   onExpeditionChange,
 }: {
   orders: Order[];
+  settings: BusinessSettings;
   onExpeditionChange: (id: number, status: ExpeditionStatus) => Promise<void>;
 }) {
   const { lang } = useI18n();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<ExpeditionStatus | 'Tous'>('Tous');
+  const [invoiceOrder, setInvoiceOrder] = useState<Order | null>(null);
 
   const deliveredCount = orders.filter((o) => o.expeditionStatus === 'Delivered').length;
+  const deliveredRevenue = orders
+    .filter((o) => o.expeditionStatus === 'Delivered')
+    .reduce((sum, o) => sum + o.total, 0);
   const returnedCount = orders.filter((o) => o.expeditionStatus === 'Returned').length;
   const pendingCount = orders.filter((o) => (o.expeditionStatus || 'Pending') === 'Pending').length;
 
@@ -210,7 +216,15 @@ export function ExpeditionView({
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-2xl border border-[#E6D5B8] bg-[#F3E9D8] p-4">
+          <p className="text-xs font-medium text-[#8F652A]">
+            {lang === 'ar' ? 'إجمالي رقم المعاملات' : "Chiffre d'affaires total"}
+          </p>
+          <p className="mt-1 text-2xl font-bold text-[#231E19] tabular-nums">
+            {formatCurrencyDH(deliveredRevenue)}
+          </p>
+        </div>
         <div className="rounded-2xl border border-[#CFEAD9] bg-[#EAF5EE] p-4">
           <p className="text-xs font-medium text-[#247A4B]">
             {lang === 'ar' ? 'تم التسليم (Delivered)' : 'Delivered'}
@@ -280,6 +294,7 @@ export function ExpeditionView({
                 <th className="py-3 px-2">{lang === 'ar' ? 'المنتج' : 'Produit'}</th>
                 <th className="py-3 px-2 text-end">{lang === 'ar' ? 'المبلغ' : 'Total'}</th>
                 <th className="py-3 px-2">{lang === 'ar' ? 'حالة الشحن' : 'Expédition'}</th>
+                <th className="py-3 px-2 text-center">{lang === 'ar' ? 'الفاتورة' : 'Facture'}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F3ECE1]">
@@ -311,6 +326,15 @@ export function ExpeditionView({
                         ))}
                       </select>
                     </td>
+                    <td className="py-3 px-2 text-center">
+                      <button
+                        type="button"
+                        onClick={() => setInvoiceOrder(order)}
+                        className="rounded-lg border border-[#DFD2BD] bg-[#FAF8F5] px-2.5 py-1 text-xs font-semibold text-[#8A6229] hover:bg-[#F3E9D8]"
+                      >
+                        {lang === 'ar' ? 'الفاتورة' : 'Facture'}
+                      </button>
+                    </td>
                   </tr>
                 );
               })}
@@ -318,6 +342,121 @@ export function ExpeditionView({
           </table>
         </div>
       </section>
+
+      {invoiceOrder && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[1px]"
+          onClick={() => setInvoiceOrder(null)}
+        >
+          <div
+            className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-3xl border border-[#EAE2D6] bg-white p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between border-b border-[#EFE7DA] pb-4">
+              <div className="flex items-center gap-3">
+                {settings.logoUrl ? (
+                  <img
+                    src={settings.logoUrl}
+                    alt={settings.companyName}
+                    className="h-14 w-14 rounded-xl border border-[#EAE2D6] object-contain p-1"
+                  />
+                ) : (
+                  <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#F3E9D8] text-lg font-bold text-[#8A6229]">
+                    {settings.companyName.slice(0, 1)}
+                  </div>
+                )}
+                <div>
+                  <h3 className="text-lg font-bold text-[#231E19]">{settings.companyName}</h3>
+                  <p className="text-xs text-[#6E6256]">{settings.tagline}</p>
+                  <p className="text-xs text-[#6E6256]">
+                    {settings.city} · {settings.phone}
+                  </p>
+                </div>
+              </div>
+              <div className="text-end">
+                <p className="text-xs font-semibold uppercase text-[#9E7234]">
+                  {lang === 'ar' ? 'فاتورة' : 'FACTURE'}
+                </p>
+                <p className="font-mono text-sm font-bold text-[#231E19]">
+                  #{invoiceOrder.orderNumber}
+                </p>
+                <p className="text-xs text-[#7A6E61]">{formatDateFr(invoiceOrder.createdAt)}</p>
+              </div>
+            </div>
+
+            {(settings.instagram || settings.facebook || settings.tiktok) && (
+              <div className="mt-3 flex flex-wrap gap-3 text-xs text-[#6E6256]">
+                {settings.instagram && <span>Instagram: {settings.instagram}</span>}
+                {settings.facebook && <span>Facebook: {settings.facebook}</span>}
+                {settings.tiktok && <span>TikTok: {settings.tiktok}</span>}
+              </div>
+            )}
+
+            <div className="mt-4 rounded-xl border border-[#EFE7DA] bg-[#FAF8F5] p-3 text-sm">
+              <p className="text-xs font-semibold text-[#7A6E61]">
+                {lang === 'ar' ? 'العميل' : 'Client'}
+              </p>
+              <p className="font-bold text-[#231E19]">{invoiceOrder.client}</p>
+              <p className="text-xs text-[#5C5145]">{invoiceOrder.phone}</p>
+            </div>
+
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full text-start text-sm">
+                <thead>
+                  <tr className="border-b border-[#EFE7DA] text-xs text-[#7A6E61]">
+                    <th className="py-2">{lang === 'ar' ? 'المنتج' : 'Produit'}</th>
+                    <th className="py-2">{lang === 'ar' ? 'الكمية' : 'Qté'}</th>
+                    <th className="py-2 text-end">{lang === 'ar' ? 'المجموع' : 'Total'}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr className="border-b border-[#F3ECE1]">
+                    <td className="py-2.5 font-medium text-[#231E19]">{invoiceOrder.product}</td>
+                    <td className="py-2.5 tabular-nums">{formatInteger(invoiceOrder.quantity)}</td>
+                    <td className="py-2.5 text-end font-bold tabular-nums">
+                      {formatCurrencyDH(invoiceOrder.total)}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div className="mt-4 space-y-1.5 rounded-xl bg-[#FAF4EA] p-3.5 text-sm">
+              <div className="flex justify-between">
+                <span className="text-[#5C5145]">{lang === 'ar' ? 'المبلغ الإجمالي' : 'Total'}</span>
+                <span className="font-bold text-[#231E19]">{formatCurrencyDH(invoiceOrder.total)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-[#5C5145]">{lang === 'ar' ? 'المدفوع' : 'Avance payée'}</span>
+                <span className="font-semibold text-[#247A4B]">
+                  {formatCurrencyDH(invoiceOrder.advancePaid)}
+                </span>
+              </div>
+              <div className="flex justify-between border-t border-[#E6D8C3] pt-1.5 font-bold">
+                <span>{lang === 'ar' ? 'المبلغ المتبقي' : 'Reste à payer'}</span>
+                <span className="text-[#9E7234]">{formatCurrencyDH(invoiceOrder.remainingPayment)}</span>
+              </div>
+            </div>
+
+            <div className="mt-5 flex justify-end gap-2 print:hidden">
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="rounded-xl bg-[#A57A3B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#8E672F]"
+              >
+                {lang === 'ar' ? 'طباعة' : 'Imprimer'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setInvoiceOrder(null)}
+                className="rounded-xl border border-[#E6DDD0] bg-white px-4 py-2 text-sm font-semibold text-[#5C5145] hover:bg-[#FAF8F5]"
+              >
+                {lang === 'ar' ? 'إغلاق' : 'Fermer'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -699,6 +838,89 @@ export function SettingsView({
               onChange={(e) => setForm({ ...form, phone: e.target.value })}
               className="w-full rounded-xl border border-[#E6DDD0] bg-[#FAF8F5] px-3.5 py-2.5 text-sm tabular-nums"
             />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div>
+            <label htmlFor="set-instagram" className="mb-1.5 block text-xs font-semibold text-[#5C5145]">
+              Instagram
+            </label>
+            <input
+              id="set-instagram"
+              type="text"
+              placeholder="@embalia.ma"
+              value={form.instagram ?? ''}
+              onChange={(e) => setForm({ ...form, instagram: e.target.value })}
+              className="w-full rounded-xl border border-[#E6DDD0] bg-[#FAF8F5] px-3.5 py-2.5 text-sm"
+            />
+          </div>
+          <div>
+            <label htmlFor="set-facebook" className="mb-1.5 block text-xs font-semibold text-[#5C5145]">
+              Facebook
+            </label>
+            <input
+              id="set-facebook"
+              type="text"
+              placeholder="Embalia Packaging"
+              value={form.facebook ?? ''}
+              onChange={(e) => setForm({ ...form, facebook: e.target.value })}
+              className="w-full rounded-xl border border-[#E6DDD0] bg-[#FAF8F5] px-3.5 py-2.5 text-sm"
+            />
+          </div>
+          <div>
+            <label htmlFor="set-tiktok" className="mb-1.5 block text-xs font-semibold text-[#5C5145]">
+              TikTok
+            </label>
+            <input
+              id="set-tiktok"
+              type="text"
+              placeholder="@embalia.ma"
+              value={form.tiktok ?? ''}
+              onChange={(e) => setForm({ ...form, tiktok: e.target.value })}
+              className="w-full rounded-xl border border-[#E6DDD0] bg-[#FAF8F5] px-3.5 py-2.5 text-sm"
+            />
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-[#EFE7DA] bg-[#FAF8F5] p-4">
+          <label htmlFor="set-logo" className="mb-2 block text-xs font-semibold text-[#5C5145]">
+            {lang === 'ar' ? 'شعار الشركة (Logo)' : 'Logo Embalia (pour les factures)'}
+          </label>
+          <div className="flex flex-wrap items-center gap-4">
+            {form.logoUrl && (
+              <img
+                src={form.logoUrl}
+                alt="Logo"
+                className="h-14 w-14 rounded-xl border border-[#E6DDD0] bg-white object-contain p-1"
+              />
+            )}
+            <input
+              id="set-logo"
+              type="file"
+              accept="image/*"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                  if (typeof reader.result === 'string') {
+                    setForm((prev) => ({ ...prev, logoUrl: reader.result as string }));
+                  }
+                };
+                reader.readAsDataURL(file);
+              }}
+              className="text-xs text-[#5C5145] file:me-3 file:rounded-lg file:border-0 file:bg-[#E6DAC7] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#231E19] hover:file:bg-[#DCCBB2]"
+            />
+            {form.logoUrl && (
+              <button
+                type="button"
+                onClick={() => setForm((prev) => ({ ...prev, logoUrl: '' }))}
+                className="rounded-lg border border-[#E8B4AE] bg-white px-2.5 py-1 text-xs font-semibold text-[#A93529] hover:bg-[#FDF2F0]"
+              >
+                {t('common.delete')}
+              </button>
+            )}
           </div>
         </div>
 

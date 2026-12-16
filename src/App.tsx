@@ -37,6 +37,10 @@ const DEFAULT_SETTINGS: BusinessSettings = {
   tagline: 'Packaging with style',
   city: 'Casablanca, Maroc',
   phone: '+212 6 12 34 56 78',
+  instagram: '',
+  facebook: '',
+  tiktok: '',
+  logoUrl: '',
   defaultPrices: {
     'Sachets notice': 3,
     'Sachets E-Commerce': 2.5,
@@ -689,6 +693,7 @@ export default function App() {
           {activeSection === 'expedition' && (
             <ExpeditionView
               orders={orders}
+              settings={settings}
               onExpeditionChange={handleQuickExpeditionChange}
             />
           )}

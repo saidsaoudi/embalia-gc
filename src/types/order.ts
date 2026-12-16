@@ -105,6 +105,10 @@ export interface BusinessSettings {
   tagline: string;
   city: string;
   phone: string;
+  instagram?: string;
+  facebook?: string;
+  tiktok?: string;
+  logoUrl?: string;
   defaultPrices: Record<OrderProduct, number>;
 }
 

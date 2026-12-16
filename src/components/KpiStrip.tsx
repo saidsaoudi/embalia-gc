@@ -81,22 +81,12 @@ export function KpiStrip({
           activeStatusFilter === 'Terminée' ? 'Tous' : 'Terminée',
         ),
     },
-    {
-      id: 'sales',
-      label: t('kpi.revenue'),
-      value: formatCurrencyDH(stats.totalSales),
-      icon: Coins,
-      cardBg: 'bg-[#F3E9D8]',
-      iconBg: 'bg-[#E6D5B8]',
-      iconColor: 'text-[#8F652A]',
-      onClick: onOpenReports,
-    },
   ];
 
   return (
     <section
       aria-label="Indicateurs clés des commandes"
-      className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-5"
+      className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4"
     >
       {cards.map((card) => {
         const Icon = card.icon;
