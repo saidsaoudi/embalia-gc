@@ -63,9 +63,9 @@ export function OrderFormCard({
   const { t } = useI18n();
   const [client, setClient] = useState('');
   const [phone, setPhone] = useState('');
-  const [product, setProduct] = useState<OrderProduct>('Sac papier');
+  const [product, setProduct] = useState<OrderProduct>('Sachets notice');
   const [items, setItems] = useState<DraftOrderItem[]>(() => [
-    createDefaultDraftItem(defaultPrices['Sac papier'] ?? 3),
+    createDefaultDraftItem(defaultPrices['Sachets notice'] ?? 3),
   ]);
   const [isManualTotal, setIsManualTotal] = useState(false);
   const [manualTotalInput, setManualTotalInput] = useState<string>('1500');
@@ -200,8 +200,8 @@ export function OrderFormCard({
       await onCreateOrder(payload);
       setClient('');
       setPhone('');
-      setProduct('Sac papier');
-      setItems([createDefaultDraftItem(defaultPrices['Sac papier'] ?? 3)]);
+      setProduct('Sachets notice');
+      setItems([createDefaultDraftItem(defaultPrices['Sachets notice'] ?? 3)]);
       setIsManualTotal(false);
       setManualTotalInput('1500');
       setAdvancePaid('0');

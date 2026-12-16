@@ -6,6 +6,7 @@ import {
   LogOut,
   Settings,
   ShoppingBag,
+  Truck,
   UserCog,
   Users,
   X,
@@ -17,6 +18,7 @@ import type { TranslationKey } from '../i18n/translations';
 export type NavSection =
   | 'dashboard'
   | 'commandes'
+  | 'expedition'
   | 'clients'
   | 'utilisateurs'
   | 'rapports'
@@ -40,6 +42,7 @@ const NAV_ITEMS: Array<{
 }> = [
   { id: 'dashboard', labelKey: 'nav.dashboard', fallbackLabel: 'Dashboard', icon: Home },
   { id: 'commandes', labelKey: 'nav.orders', fallbackLabel: 'Commandes', icon: ShoppingBag },
+  { id: 'expedition', labelKey: 'nav.expedition', fallbackLabel: 'Expédition', icon: Truck },
   { id: 'clients', labelKey: 'nav.clients', fallbackLabel: 'Clients', icon: Users },
   { id: 'utilisateurs', labelKey: 'nav.users', fallbackLabel: 'Utilisateurs', icon: UserCog },
   { id: 'rapports', labelKey: 'nav.stats', fallbackLabel: 'Rapports', icon: BarChart3 },

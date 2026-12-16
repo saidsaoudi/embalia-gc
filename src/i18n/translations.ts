@@ -22,6 +22,7 @@ export const translations = {
     // Navigation / Sidebar
     'nav.dashboard': 'Tableau de bord',
     'nav.orders': 'Commandes',
+    'nav.expedition': 'Expédition',
     'nav.clients': 'Clients',
     'nav.stats': 'Rapports',
     'nav.users': 'Utilisateurs',
@@ -129,6 +130,7 @@ export const translations = {
     // Navigation / Sidebar
     'nav.dashboard': 'لوحة القيادة',
     'nav.orders': 'الطلبات',
+    'nav.expedition': 'الشحن',
     'nav.clients': 'دليل العملاء',
     'nav.stats': 'التقارير والمبيعات',
     'nav.users': 'مستخدمو الإدارة',

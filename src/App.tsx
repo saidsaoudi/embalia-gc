@@ -14,6 +14,7 @@ import { OrdersTableCard } from './components/OrdersTableCard';
 import {
   ClientsView,
   DashboardOverview,
+  ExpeditionView,
   ReportsView,
   SettingsView,
 } from './components/SecondaryViews';
@@ -37,8 +38,8 @@ const DEFAULT_SETTINGS: BusinessSettings = {
   city: 'Casablanca, Maroc',
   phone: '+212 6 12 34 56 78',
   defaultPrices: {
-    'Sac papier': 3,
-    'Sac plastique': 2.5,
+    'Sachets notice': 3,
+    'Sachets E-Commerce': 2.5,
     'Boîte': 4,
     'Autre': 5,
   },
@@ -66,6 +67,16 @@ const SECTION_META: Record<
     ar: {
       title: 'إدارة الطلبات',
       subtitle: 'تتبع طلباتك بكل سهولة',
+    },
+  },
+  expedition: {
+    fr: {
+      title: 'Gestion des Expéditions',
+      subtitle: 'Suivez les livraisons (Delivered, Pending, Returned)',
+    },
+    ar: {
+      title: 'إدارة الشحن',
+      subtitle: 'تتبع حالة تسليم الطلبات (Delivered, Pending, Returned)',
     },
   },
   clients: {
@@ -662,7 +673,6 @@ export default function App() {
                 onEditOrder={setEditingOrder}
                 onDeleteOrder={setDeletingOrder}
                 onQuickStatusChange={handleQuickStatusChange}
-                onQuickExpeditionChange={handleQuickExpeditionChange}
               />
             </div>
           )}
@@ -673,6 +683,13 @@ export default function App() {
               stats={stats}
               onGoToOrders={() => setActiveSection('commandes')}
               onViewOrder={setViewingOrder}
+            />
+          )}
+
+          {activeSection === 'expedition' && (
+            <ExpeditionView
+              orders={orders}
+              onExpeditionChange={handleQuickExpeditionChange}
             />
           )}
 

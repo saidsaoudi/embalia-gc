@@ -11,9 +11,11 @@ import {
   Users,
 } from 'lucide-react';
 import {
+  EXPEDITION_STATUSES,
   PRODUCT_OPTIONS,
   type BusinessSettings,
   type DashboardStats,
+  type ExpeditionStatus,
   type Order,
   type OrderProduct,
 } from '../types/order';
@@ -169,6 +171,153 @@ export function DashboardOverview({
           ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+export function ExpeditionView({
+  orders,
+  onExpeditionChange,
+}: {
+  orders: Order[];
+  onExpeditionChange: (id: number, status: ExpeditionStatus) => Promise<void>;
+}) {
+  const { lang } = useI18n();
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<ExpeditionStatus | 'Tous'>('Tous');
+
+  const deliveredCount = orders.filter((o) => o.expeditionStatus === 'Delivered').length;
+  const returnedCount = orders.filter((o) => o.expeditionStatus === 'Returned').length;
+  const pendingCount = orders.filter((o) => (o.expeditionStatus || 'Pending') === 'Pending').length;
+
+  const filtered = orders.filter((o) => {
+    const exp = o.expeditionStatus || 'Pending';
+    if (statusFilter !== 'Tous' && exp !== statusFilter) return false;
+    const q = search.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      o.client.toLowerCase().includes(q) ||
+      o.phone.toLowerCase().includes(q) ||
+      o.orderNumber.toLowerCase().includes(q)
+    );
+  });
+
+  const badgeStyles: Record<ExpeditionStatus, string> = {
+    Pending: 'bg-[#FDF4DE] text-[#8F5B00] border-[#F0DCB0]',
+    Delivered: 'bg-[#E6F4EC] text-[#1D6B41] border-[#BFE2CD]',
+    Returned: 'bg-[#FDECEB] text-[#A93529] border-[#F2C2BE]',
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="rounded-2xl border border-[#CFEAD9] bg-[#EAF5EE] p-4">
+          <p className="text-xs font-medium text-[#247A4B]">
+            {lang === 'ar' ? 'تم التسليم (Delivered)' : 'Delivered'}
+          </p>
+          <p className="mt-1 text-2xl font-bold text-[#1D6B41] tabular-nums">
+            {formatInteger(deliveredCount)}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-[#F0DCB0] bg-[#FDF4DE] p-4">
+          <p className="text-xs font-medium text-[#8F5B00]">
+            {lang === 'ar' ? 'قيد الانتظار (Pending)' : 'Pending'}
+          </p>
+          <p className="mt-1 text-2xl font-bold text-[#8F5B00] tabular-nums">
+            {formatInteger(pendingCount)}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-[#F2C2BE] bg-[#FDECEB] p-4">
+          <p className="text-xs font-medium text-[#A93529]">
+            {lang === 'ar' ? 'مرتجع (Returned)' : 'Returned'}
+          </p>
+          <p className="mt-1 text-2xl font-bold text-[#A93529] tabular-nums">
+            {formatInteger(returnedCount)}
+          </p>
+        </div>
+      </div>
+
+      <section className="rounded-2xl border border-[#EAE2D6] bg-white p-5 shadow-xs">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-lg font-bold text-[#231E19]">
+              {lang === 'ar' ? 'إدارة الشحن' : 'Gestion des Expéditions'} ({filtered.length})
+            </h2>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as ExpeditionStatus | 'Tous')}
+              className="rounded-xl border border-[#E6DDD0] bg-[#FAF8F5] px-3 py-2 text-sm text-[#231E19] focus:border-[#A57A3B] focus:outline-none"
+            >
+              <option value="Tous">{lang === 'ar' ? 'الكل' : 'Tous'}</option>
+              {EXPEDITION_STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+            <div className="relative w-full sm:w-64">
+              <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9B8E7F]" />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder={lang === 'ar' ? 'ابحث...' : 'Rechercher...'}
+                className="w-full rounded-xl border border-[#E6DDD0] bg-[#FAF8F5] py-2 ps-9 pe-3 text-sm text-[#231E19] focus:border-[#A57A3B] focus:bg-white focus:outline-none"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-start text-sm">
+            <thead>
+              <tr className="border-b border-[#EFE7DA] text-[12px] font-semibold text-[#7A6E61]">
+                <th className="py-3 px-2">#</th>
+                <th className="py-3 px-2">{lang === 'ar' ? 'العميل' : 'Client'}</th>
+                <th className="py-3 px-2">{lang === 'ar' ? 'الهاتف' : 'Téléphone'}</th>
+                <th className="py-3 px-2">{lang === 'ar' ? 'المنتج' : 'Produit'}</th>
+                <th className="py-3 px-2 text-end">{lang === 'ar' ? 'المبلغ' : 'Total'}</th>
+                <th className="py-3 px-2">{lang === 'ar' ? 'حالة الشحن' : 'Expédition'}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#F3ECE1]">
+              {filtered.map((order) => {
+                const exp = order.expeditionStatus || 'Pending';
+                return (
+                  <tr key={order.id} className="hover:bg-[#FCF9F4]">
+                    <td className="py-3 px-2 font-mono text-xs text-[#7A6E61]">
+                      #{order.orderNumber}
+                    </td>
+                    <td className="py-3 px-2 font-semibold text-[#231E19]">{order.client}</td>
+                    <td className="py-3 px-2 tabular-nums text-[#5C5145]">{order.phone}</td>
+                    <td className="py-3 px-2 text-[#5C5145]">{order.product}</td>
+                    <td className="py-3 px-2 text-end font-bold text-[#231E19] tabular-nums">
+                      {formatCurrencyDH(order.total)}
+                    </td>
+                    <td className="py-3 px-2">
+                      <select
+                        value={exp}
+                        onChange={(e) =>
+                          void onExpeditionChange(order.id, e.target.value as ExpeditionStatus)
+                        }
+                        className={`rounded-lg border px-2 py-1 text-xs font-semibold focus:outline-none cursor-pointer ${badgeStyles[exp]}`}
+                      >
+                        {EXPEDITION_STATUSES.map((s) => (
+                          <option key={s} value={s} className="bg-white text-[#231E19]">
+                            {s}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
   );
 }
