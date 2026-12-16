@@ -24,7 +24,7 @@ const sampleOrders: Order[] = [
     orderNumber: '#00125',
     client: 'Boutique Wijdane',
     phone: '06 12 34 56 78',
-    product: 'Sac papier',
+    product: 'Sachets notice',
     quantity: 500,
     unitPrice: 3,
     total: 1500,
@@ -42,7 +42,7 @@ const sampleOrders: Order[] = [
     orderNumber: '#00124',
     client: 'Alvia',
     phone: '06 55 44 33 22',
-    product: 'Sac plastique',
+    product: 'Sachets E-Commerce',
     quantity: 1000,
     unitPrice: 2.5,
     total: 2500,
@@ -93,7 +93,7 @@ test('validateOrderInput enforces required fields and overpayment bounds', () =>
   const invalid = validateOrderInput({
     client: '',
     phone: '123',
-    product: 'Sac papier',
+    product: 'Sachets notice',
     quantity: 0,
     unitPrice: -5,
     advancePaid: 100,
@@ -108,7 +108,7 @@ test('validateOrderInput enforces required fields and overpayment bounds', () =>
   const valid = validateOrderInput({
     client: 'Boutique Wijdane',
     phone: '06 12 34 56 78',
-    product: 'Sac papier',
+    product: 'Sachets notice',
     quantity: 500,
     unitPrice: 3,
     advancePaid: 500,
@@ -187,7 +187,7 @@ test('multi-line items with dimensions (l3bar) sum quantity and total correctly'
   const invalidMulti = validateOrderInput({
     client: 'Atelier Atlas',
     phone: '06 11 22 33 44',
-    product: 'Sac papier',
+    product: 'Sachets notice',
     quantity: 500,
     unitPrice: 3,
     items: [

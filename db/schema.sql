@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS orders (
   order_number TEXT NOT NULL UNIQUE,
   client TEXT NOT NULL,
   phone TEXT NOT NULL,
-  product TEXT NOT NULL CHECK (product IN ('Sac papier', 'Sac plastique', 'Boîte', 'Autre')),
+  product TEXT NOT NULL CHECK (product IN ('Sachets notice', 'Sachets E-Commerce', 'Boîte', 'Autre')),
   quantity INTEGER NOT NULL CHECK (quantity > 0),
   unit_price DOUBLE PRECISION NOT NULL CHECK (unit_price >= 0),
   items_json JSONB NOT NULL DEFAULT '[]'::jsonb,

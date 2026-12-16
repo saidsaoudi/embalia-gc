@@ -1,6 +1,6 @@
 export const PRODUCT_OPTIONS = [
-  'Sac papier',
-  'Sac plastique',
+  'Sachets notice',
+  'Sachets E-Commerce',
   'Boîte',
   'Autre',
 ] as const;
